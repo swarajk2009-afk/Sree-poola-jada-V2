@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.flower-garden-bg {
+  background-color: #fef9c3;
+  background-image: radial-gradient(
+      circle at 15% 20%,
+      rgba(250, 204, 21, 0.35) 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 85% 25%,
+      rgba(245, 158, 11, 0.25) 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 50% 80%,
+      rgba(253, 224, 71, 0.4) 0%,
+      transparent 50%
+    ),
+    url("data:image/svg+xml,%3Csvg width='180' height='180' viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3C!-- Traditional Green Mango Leaves (Mamidi Aakulu) with Midribs --%3E%3Cg transform='translate(32, 34) rotate(-28)' opacity='0.28'%3E%3Cpath d='M0 0 C8 -7, 22 -7, 30 0 C22 7, 8 7, 0 0 Z' fill='%2315803d' stroke='%2314532d' stroke-width='0.7'/%3E%3Cpath d='M1 0 L28 0' stroke='%2386efac' stroke-width='0.8'/%3E%3C/g%3E%3Cg transform='translate(132, 42) rotate(32)' opacity='0.26'%3E%3Cpath d='M0 0 C8 -7, 22 -7, 30 0 C22 7, 8 7, 0 0 Z' fill='%2316a34a' stroke='%2314532d' stroke-width='0.7'/%3E%3Cpath d='M1 0 L28 0' stroke='%23bbf7d0' stroke-width='0.8'/%3E%3C/g%3E%3Cg transform='translate(86, 118) rotate(-15)' opacity='0.26'%3E%3Cpath d='M0 0 C8 -7, 22 -7, 30 0 C22 7, 8 7, 0 0 Z' fill='%2315803d' stroke='%2314532d' stroke-width='0.7'/%3E%3Cpath d='M1 0 L28 0' stroke='%2386efac' stroke-width='0.8'/%3E%3C/g%3E%3Cg transform='translate(24, 142) rotate(22)' opacity='0.24'%3E%3Cpath d='M0 0 C7 -6, 20 -6, 27 0 C20 6, 7 6, 0 0 Z' fill='%2316a34a' stroke='%2314532d' stroke-width='0.7'/%3E%3Cpath d='M1 0 L25 0' stroke='%23bbf7d0' stroke-width='0.8'/%3E%3C/g%3E%3C!-- Translucent Thalambralu Rice Grains --%3E%3Cellipse cx='76' cy='22' rx='5.5' ry='2.1' transform='rotate(-18 76 22)' fill='%23fef08a' fill-opacity='0.7' stroke='%23ca8a04' stroke-opacity='0.28' stroke-width='0.6'/%3E%3Cellipse cx='112' cy='26' rx='5.5' ry='2.1' transform='rotate(52 112 26)' fill='%23ffffff' fill-opacity='0.58' stroke='%23eab308' stroke-opacity='0.25' stroke-width='0.6'/%3E%3Cellipse cx='158' cy='78' rx='5.5' ry='2.1' transform='rotate(-42 158 78)' fill='%23fde047' fill-opacity='0.65' stroke='%23ca8a04' stroke-opacity='0.25' stroke-width='0.6'/%3E%3Cellipse cx='54' cy='72' rx='5.5' ry='2.1' transform='rotate(72 54 72)' fill='%23fda4af' fill-opacity='0.34' stroke='%23e11d48' stroke-opacity='0.18' stroke-width='0.5'/%3E%3Cellipse cx='98' cy='76' rx='5.5' ry='2.1' transform='rotate(14 98 76)' fill='%23ffffff' fill-opacity='0.58' stroke='%23eab308' stroke-opacity='0.25' stroke-width='0.6'/%3E%3Cellipse cx='22' cy='96' rx='5.5' ry='2.1' transform='rotate(-35 22 96)' fill='%23fef08a' fill-opacity='0.68' stroke='%23ca8a04' stroke-opacity='0.25' stroke-width='0.6'/%3E%3Cellipse cx='144' cy='138' rx='5.5' ry='2.1' transform='rotate(20 144 138)' fill='%23ffffff' fill-opacity='0.58' stroke='%23eab308' stroke-opacity='0.25' stroke-width='0.6'/%3E%3Cellipse cx='68' cy='156' rx='5.5' ry='2.1' transform='rotate(-12 68 156)' fill='%23fde047' fill-opacity='0.65' stroke='%23ca8a04' stroke-opacity='0.25' stroke-width='0.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed;
+}
+.maroon-floral-header {
+  background-color: #4c0519;
+  background-image: radial-gradient(
+      circle at 18% 50%,
+      rgba(250, 204, 21, 0.22) 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 82% 50%,
+      rgba(245, 158, 11, 0.2) 0%,
+      transparent 45%
+    ),
+    url("data:image/svg+xml,%3Csvg width='260' height='88' viewBox='0 0 260 88' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3C!-- Top Festive Mango & Jasmine Leaf Vine --%3E%3Cpath d='M0 8 Q65 22 130 8 T260 8' stroke='%2316a34a' stroke-width='2' stroke-opacity='0.45'/%3E%3Cellipse cx='32' cy='14' rx='9' ry='3.8' transform='rotate(22 32 14)' fill='%2322c55e' fill-opacity='0.42'/%3E%3Cellipse cx='96' cy='14' rx='9' ry='3.8' transform='rotate(-22 96 14)' fill='%2316a34a' fill-opacity='0.42'/%3E%3Cellipse cx='162' cy='14' rx='9' ry='3.8' transform='rotate(22 162 14)' fill='%2322c55e' fill-opacity='0.42'/%3E%3Cellipse cx='226' cy='14' rx='9' ry='3.8' transform='rotate(-22 226 14)' fill='%2316a34a' fill-opacity='0.42'/%3E%3C!-- Layered Natural Yellow Marigold Blossom 1 --%3E%3Cg transform='translate(64, 24)'%3E%3Ccircle cx='0' cy='-11' r='6.5' fill='%23eab308' fill-opacity='0.52'/%3E%3Ccircle cx='10' cy='-5' r='6.5' fill='%23facc15' fill-opacity='0.55'/%3E%3Ccircle cx='10' cy='5' r='6.5' fill='%23eab308' fill-opacity='0.52'/%3E%3Ccircle cx='0' cy='11' r='6.5' fill='%23facc15' fill-opacity='0.55'/%3E%3Ccircle cx='-10' cy='5' r='6.5' fill='%23eab308' fill-opacity='0.52'/%3E%3Ccircle cx='-10' cy='-5' r='6.5' fill='%23facc15' fill-opacity='0.55'/%3E%3Ccircle cx='0' cy='-5' r='4.5' fill='%23fef08a' fill-opacity='0.75'/%3E%3Ccircle cx='5' cy='3' r='4.5' fill='%23fde047' fill-opacity='0.75'/%3E%3Ccircle cx='-5' cy='3' r='4.5' fill='%23fef08a' fill-opacity='0.75'/%3E%3Ccircle cx='0' cy='0' r='3' fill='%23b45309' fill-opacity='0.8'/%3E%3C/g%3E%3C!-- Layered Natural Yellow Marigold Blossom 2 --%3E%3Cg transform='translate(194, 22)'%3E%3Ccircle cx='0' cy='-10' r='6' fill='%23f59e0b' fill-opacity='0.5'/%3E%3Ccircle cx='9' cy='-4' r='6' fill='%23facc15' fill-opacity='0.55'/%3E%3Ccircle cx='9' cy='4' r='6' fill='%23f59e0b' fill-opacity='0.5'/%3E%3Ccircle cx='0' cy='10' r='6' fill='%23facc15' fill-opacity='0.55'/%3E%3Ccircle cx='-9' cy='4' r='6' fill='%23f59e0b' fill-opacity='0.5'/%3E%3Ccircle cx='-9' cy='-4' r='6' fill='%23facc15' fill-opacity='0.55'/%3E%3Ccircle cx='0' cy='0' r='5' fill='%23fef08a' fill-opacity='0.75'/%3E%3Ccircle cx='0' cy='0' r='2.5' fill='%2392400e' fill-opacity='0.8'/%3E%3C/g%3E%3C!-- Golden-Cream Jasmine Flower Cluster --%3E%3Cg transform='translate(130, 56)' opacity='0.55'%3E%3Cellipse cx='0' cy='-9' rx='3.2' ry='7' fill='%23fef9c3'/%3E%3Cellipse cx='8.5' cy='-3' rx='3.2' ry='7' transform='rotate(72 8.5 -3)' fill='%23fef08a'/%3E%3Cellipse cx='5.5' cy='7.5' rx='3.2' ry='7' transform='rotate(144 5.5 7.5)' fill='%23fef9c3'/%3E%3Cellipse cx='-5.5' cy='7.5' rx='3.2' ry='7' transform='rotate(216 -5.5 7.5)' fill='%23fef08a'/%3E%3Cellipse cx='-8.5' cy='-3' rx='3.2' ry='7' transform='rotate(288 -8.5 -3)' fill='%23fef9c3'/%3E%3Ccircle cx='0' cy='0' r='2.8' fill='%23f59e0b'/%3E%3C/g%3E%3C!-- Side Jasmine Buds & Leaves --%3E%3Cg transform='translate(20, 62)' opacity='0.48'%3E%3Cellipse cx='0' cy='-7' rx='2.8' ry='6' fill='%23fef08a'/%3E%3Cellipse cx='7' cy='-2' rx='2.8' ry='6' transform='rotate(72 7 -2)' fill='%23fef9c3'/%3E%3Cellipse cx='4.5' cy='6' rx='2.8' ry='6' transform='rotate(144 4.5 6)' fill='%23fef08a'/%3E%3Cellipse cx='-4.5' cy='6' rx='2.8' ry='6' transform='rotate(216 -4.5 6)' fill='%23fef9c3'/%3E%3Cellipse cx='-7' cy='-2' rx='2.8' ry='6' transform='rotate(288 -7 -2)' fill='%23fef08a'/%3E%3Ccircle cx='0' cy='0' r='2.5' fill='%23d97706'/%3E%3C/g%3E%3Cellipse cx='106' cy='66' rx='7' ry='3' transform='rotate(-25 106 66)' fill='%2322c55e' fill-opacity='0.38'/%3E%3Cellipse cx='154' cy='66' rx='7' ry='3' transform='rotate(25 154 66)' fill='%2322c55e' fill-opacity='0.38'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-position: top center;
+}
+/* Bride & Groom Exchanging Poola Dandalu Animations */
+@keyframes groomExchange {
+  0%,
+  100% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateX(14px) rotate(3deg);
+  }
+  50% {
+    transform: translateX(6px) rotate(0deg);
+  }
+  75% {
+    transform: translateX(12px) rotate(2deg);
+  }
+}
+
+@keyframes brideExchange {
+  0%,
+  100% {
+    transform: translateX(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-8px) rotate(-1deg);
+  }
+  50% {
+    transform: translateX(-16px) rotate(-3deg);
+  }
+  75% {
+    transform: translateX(-8px) rotate(-1deg);
+  }
+}
+
+@keyframes garlandGroomToBride {
+  0%,
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  28% {
+    transform: translate(42px, -18px) scale(1.06);
+  }
+  50%,
+  85% {
+    transform: translate(68px, 14px) scale(0.95);
+  }
+}
+
+@keyframes garlandBrideToGroom {
+  0%,
+  35% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  62% {
+    transform: translate(-42px, -20px) scale(1.06);
+  }
+  78%,
+  92% {
+    transform: translate(-68px, 14px) scale(0.95);
+  }
+  100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+}
+
+@keyframes petalShower {
+  0% {
+    transform: translateY(-12px) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(155px) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.anim-groom {
+  animation: groomExchange 5.5s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.anim-bride {
+  animation: brideExchange 5.5s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+.anim-danda-1 {
+  animation: garlandGroomToBride 5.5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.anim-danda-2 {
+  animation: garlandBrideToGroom 5.5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.anim-petal-1 {
+  animation: petalShower 3.4s linear infinite;
+}
+.anim-petal-2 {
+  animation: petalShower 4.1s linear 1.1s infinite;
+}
+.anim-petal-3 {
+  animation: petalShower 3.7s linear 2.2s infinite;
+}
+.anim-petal-4 {
+  animation: petalShower 4.3s linear 0.6s infinite;
+}
