@@ -2,16 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '../../lib/supabase';
-import {
-  FileText,
-  Share2,
-  CheckCircle,
-  Printer,
-  Plus,
-  Trash2,
-  X,
-  MapPin,
-} from 'lucide-react';
+import { FileText, Share2, CheckCircle, Printer, Plus, Trash2, X, MapPin } from 'lucide-react';
 
 export default function AdminDashboard() {
   const supabase = createClient();
@@ -35,6 +26,7 @@ export default function AdminDashboard() {
   const [productForm, setProductForm] = useState({
     category_id: '',
     type_id: '',
+    color: '',
     name: '',
     price: '',
   });
@@ -65,10 +57,7 @@ export default function AdminDashboard() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       alert('Login failed: ' + error.message);
     } else {
@@ -88,14 +77,8 @@ export default function AdminDashboard() {
       supabase.from('site_settings').select('*').single(),
       supabase.from('categories').select('*').order('created_at'),
       supabase.from('product_types').select('*, categories(name)'),
-      supabase
-        .from('products')
-        .select('*, categories(name), product_types(name)')
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false }),
+      supabase.from('products').select('*, categories(name), product_types(name)').order('created_at', { ascending: false }),
+      supabase.from('orders').select('*').order('created_at', { ascending: false }),
     ]);
 
     if (settings) {
@@ -110,17 +93,10 @@ export default function AdminDashboard() {
   };
 
   const uploadImage = async (file: File, folder: string) => {
-    const fileName = `${folder}/${Date.now()}-${file.name.replace(
-      /\s+/g,
-      '-'
-    )}`;
-    const { error } = await supabase.storage
-      .from('store-assets')
-      .upload(fileName, file);
+    const fileName = `${folder}/${Date.now()}-${file.name.replace(/\s+/g, '-')}`;
+    const { error } = await supabase.storage.from('store-assets').upload(fileName, file);
     if (error) throw error;
-    const { data } = supabase.storage
-      .from('store-assets')
-      .getPublicUrl(fileName);
+    const { data } = supabase.storage.from('store-assets').getPublicUrl(fileName);
     return data.publicUrl;
   };
 
@@ -130,10 +106,7 @@ export default function AdminDashboard() {
     setLoading(true);
     try {
       const logo_url = await uploadImage(logoFile, 'branding');
-      const { error } = await supabase
-        .from('site_settings')
-        .update({ logo_url })
-        .eq('id', 1);
+      const { error } = await supabase.from('site_settings').update({ logo_url }).eq('id', 1);
       if (error) throw error;
       setLogoFile(null);
       await fetchAdminData();
@@ -169,9 +142,7 @@ export default function AdminDashboard() {
     const cleanName = newCatName.trim();
     if (!cleanName) return;
     const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const { error } = await supabase
-      .from('categories')
-      .insert({ name: cleanName, slug });
+    const { error } = await supabase.from('categories').insert({ name: cleanName, slug });
     if (error) return alert('Error adding category: ' + error.message);
     setNewCatName('');
     await fetchAdminData();
@@ -201,12 +172,13 @@ export default function AdminDashboard() {
       const { error } = await supabase.from('products').insert({
         category_id: productForm.category_id,
         type_id: productForm.type_id || null,
+        color: productForm.color.trim() || null,
         name: productForm.name.trim(),
         price: parseFloat(productForm.price),
         photo_url,
       });
       if (error) throw error;
-      setProductForm({ category_id: '', type_id: '', name: '', price: '' });
+      setProductForm({ category_id: '', type_id: '', color: '', name: '', price: '' });
       setProductFile(null);
       await fetchAdminData();
       alert('Product published to Sree Poola Jada website!');
@@ -229,6 +201,8 @@ export default function AdminDashboard() {
     const prod = products.find((p) => p.id === selectedBillProductId);
     if (!prod) return;
 
+    const metaParts = [prod.product_types?.name, prod.color].filter(Boolean);
+
     setBillItems((prev) => {
       const existing = prev.find((i) => i.product_id === prod.id);
       if (existing) {
@@ -241,7 +215,8 @@ export default function AdminDashboard() {
         {
           product_id: prod.id,
           name: prod.name,
-          type_name: prod.product_types?.name || prod.categories?.name || '',
+          type_name: metaParts.join(' • ') || prod.categories?.name || '',
+          color: prod.color || '',
           photo_url: prod.photo_url || '',
           price: Number(prod.price),
           qty: selectedBillQty,
@@ -256,15 +231,11 @@ export default function AdminDashboard() {
     setBillItems((prev) => prev.filter((i) => i.product_id !== productId));
   };
 
-  const billTotal = billItems.reduce(
-    (sum, item) => sum + item.price * item.qty,
-    0
-  );
+  const billTotal = billItems.reduce((sum, item) => sum + item.price * item.qty, 0);
 
   const handleSubmitBill = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (billItems.length === 0)
-      return alert('Please add at least one item to the bill.');
+    if (billItems.length === 0) return alert('Please add at least one item to the bill.');
 
     setLoading(true);
     const { data, error } = await supabase
@@ -322,26 +293,20 @@ export default function AdminDashboard() {
     const shopLocationLink =
       siteSettings?.map_url?.trim() ||
       (siteSettings?.store_address
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-            siteSettings.store_address
-          )}`
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(siteSettings.store_address)}`
         : '');
 
     const itemLines = (order.items || [])
       .map(
         (item: any, idx: number) =>
-          `${idx + 1}. *${item.name}*${
-            item.type_name ? ` (${item.type_name})` : ''
-          } — ${item.qty} × ₹${item.price} = ₹${item.qty * item.price}`
+          `${idx + 1}. *${item.name}*${item.type_name ? ` (${item.type_name})` : ''} — ${item.qty} × ₹${item.price} = ₹${item.qty * item.price}`
       )
       .join('\n');
 
     const message = [
       `🌸 *${storeName} — Order Invoice & Confirmation* 🌸`,
       `--------------------------------`,
-      `*Invoice / Order #:* ${
-        order.order_number || order.id.slice(0, 8).toUpperCase()
-      }`,
+      `*Invoice / Order #:* ${order.order_number || order.id.slice(0, 8).toUpperCase()}`,
       `*Customer:* ${order.customer_name}`,
       `*Phone:* ${order.customer_phone}`,
       order.event_date ? `*Event Date:* ${order.event_date}` : null,
@@ -352,9 +317,7 @@ export default function AdminDashboard() {
       itemLines,
       `--------------------------------`,
       `*Grand Total: ₹${order.total_amount}*`,
-      siteSettings?.store_address
-        ? `\n📍 *Shop Address:* ${siteSettings.store_address}`
-        : null,
+      siteSettings?.store_address ? `\n📍 *Shop Address:* ${siteSettings.store_address}` : null,
       shopLocationLink ? `🗺️ *Location Map:* ${shopLocationLink}` : null,
       `\nThank you for choosing *${storeName}*! Your order is confirmed.`,
     ]
@@ -363,27 +326,21 @@ export default function AdminDashboard() {
 
     const digits = (order.customer_phone || '').replace(/\D/g, '');
     const waPhone = digits.length === 10 ? `91${digits}` : digits;
-    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(
-      message
-    )}`;
+    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
 
     window.open(waUrl, '_blank');
   };
 
   const resolveItemPhoto = (item: any) => {
     if (item.photo_url) return item.photo_url;
-    const match = products.find(
-      (p) => p.id === item.product_id || p.name === item.name
-    );
+    const match = products.find((p) => p.id === item.product_id || p.name === item.name);
     return match?.photo_url || '';
   };
 
   if (!session) {
     return (
       <div className="max-w-sm mx-auto mt-20 bg-white p-6 rounded-2xl border shadow-sm">
-        <h1 className="text-xl font-bold text-rose-900 mb-4">
-          Sree Poola Jada Admin
-        </h1>
+        <h1 className="text-xl font-bold text-rose-900 mb-4">Sree Poola Jada Admin</h1>
         <form onSubmit={handleLogin} className="space-y-3">
           <input
             type="email"
@@ -435,9 +392,7 @@ export default function AdminDashboard() {
       `}</style>
 
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-rose-950">
-          Admin Control Panel
-        </h1>
+        <h1 className="text-2xl font-bold text-rose-950">Admin Control Panel</h1>
         <button
           onClick={() => {
             supabase.auth.signOut();
@@ -449,26 +404,23 @@ export default function AdminDashboard() {
         </button>
       </div>
 
-      {/* Store Address & Google Maps Location (Reflects in Customer Top Header) */}
+      {/* Store Address & Google Maps Location */}
       <section className="bg-white p-6 rounded-2xl border border-amber-300 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b pb-3">
           <div>
             <h2 className="font-bold text-lg text-rose-950 flex items-center gap-2">
               <MapPin className="w-5 h-5 text-rose-800" />
-              Shop Address &amp; Location Map (Top Header)
+              Shop Address &amp; Location Map (Header)
             </h2>
             <p className="text-xs text-stone-500">
-              This address and map link appear at the top of the customer
-              website header and on invoices.
+              This address and map link appear in the customer website header and on invoices.
             </p>
           </div>
           {(storeAddress || mapUrl) && (
             <a
               href={
                 mapUrl.trim() ||
-                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                  storeAddress
-                )}`
+                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(storeAddress)}`
               }
               target="_blank"
               rel="noopener noreferrer"
@@ -479,10 +431,7 @@ export default function AdminDashboard() {
           )}
         </div>
 
-        <form
-          onSubmit={handleSaveStoreLocation}
-          className="grid md:grid-cols-12 gap-3 items-end"
-        >
+        <form onSubmit={handleSaveStoreLocation} className="grid md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-6">
             <label className="block text-xs font-semibold text-stone-600 mb-1">
               Shop Address
@@ -528,8 +477,7 @@ export default function AdminDashboard() {
               Create Customer Bill &amp; Generate Photo Invoice
             </h2>
             <p className="text-xs text-stone-500">
-              Submit a new customer order/bill to generate a photo invoice and
-              share confirmation via WhatsApp.
+              Submit a new customer order/bill to generate a photo invoice and share confirmation via WhatsApp.
             </p>
           </div>
         </div>
@@ -540,36 +488,28 @@ export default function AdminDashboard() {
               required
               placeholder="Customer Name *"
               value={billCustomer.name}
-              onChange={(e) =>
-                setBillCustomer({ ...billCustomer, name: e.target.value })
-              }
+              onChange={(e) => setBillCustomer({ ...billCustomer, name: e.target.value })}
               className="border p-2.5 rounded-lg text-sm"
             />
             <input
               required
               placeholder="WhatsApp / Phone Number *"
               value={billCustomer.phone}
-              onChange={(e) =>
-                setBillCustomer({ ...billCustomer, phone: e.target.value })
-              }
+              onChange={(e) => setBillCustomer({ ...billCustomer, phone: e.target.value })}
               className="border p-2.5 rounded-lg text-sm"
             />
             <input
               type="date"
               title="Event / Delivery Date"
               value={billCustomer.event_date}
-              onChange={(e) =>
-                setBillCustomer({ ...billCustomer, event_date: e.target.value })
-              }
+              onChange={(e) => setBillCustomer({ ...billCustomer, event_date: e.target.value })}
               className="border p-2.5 rounded-lg text-sm"
             />
             <input
               required
               placeholder="Delivery Address / City *"
               value={billCustomer.address}
-              onChange={(e) =>
-                setBillCustomer({ ...billCustomer, address: e.target.value })
-              }
+              onChange={(e) => setBillCustomer({ ...billCustomer, address: e.target.value })}
               className="border p-2.5 rounded-lg text-sm"
             />
           </div>
@@ -580,12 +520,10 @@ export default function AdminDashboard() {
               onChange={(e) => setSelectedBillProductId(e.target.value)}
               className="flex-1 min-w-[220px] border bg-white p-2.5 rounded-lg text-sm"
             >
-              <option value="">
-                -- Select Poola Jada / Item from Catalog --
-              </option>
+              <option value="">-- Select Poola Jada / Item from Catalog --</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} ({p.categories?.name}) — ₹{p.price}
+                  {p.name} ({p.categories?.name}{p.color ? ` • ${p.color}` : ''}) — ₹{p.price}
                 </option>
               ))}
             </select>
@@ -594,9 +532,7 @@ export default function AdminDashboard() {
               type="number"
               min={1}
               value={selectedBillQty}
-              onChange={(e) =>
-                setSelectedBillQty(Math.max(1, parseInt(e.target.value) || 1))
-              }
+              onChange={(e) => setSelectedBillQty(Math.max(1, parseInt(e.target.value) || 1))}
               className="w-20 border bg-white p-2.5 rounded-lg text-sm text-center"
               placeholder="Qty"
             />
@@ -638,16 +574,12 @@ export default function AdminDashboard() {
                       <td className="p-2.5 font-medium">
                         {item.name}
                         {item.type_name && (
-                          <span className="block text-xs text-stone-500">
-                            {item.type_name}
-                          </span>
+                          <span className="block text-xs text-stone-500">{item.type_name}</span>
                         )}
                       </td>
                       <td className="p-2.5">₹{item.price}</td>
                       <td className="p-2.5">{item.qty}</td>
-                      <td className="p-2.5 font-bold">
-                        ₹{item.price * item.qty}
-                      </td>
+                      <td className="p-2.5 font-bold">₹{item.price * item.qty}</td>
                       <td className="p-2.5 text-right">
                         <button
                           type="button"
@@ -680,9 +612,7 @@ export default function AdminDashboard() {
 
       {/* Customer Orders Table */}
       <div className="bg-white p-6 rounded-2xl border shadow-sm">
-        <h2 className="font-bold text-lg mb-4 text-rose-950">
-          Customer Orders &amp; Invoices ({orders.length})
-        </h2>
+        <h2 className="font-bold text-lg mb-4 text-rose-950">Customer Orders &amp; Invoices ({orders.length})</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b bg-stone-50">
@@ -704,12 +634,8 @@ export default function AdminDashboard() {
                   </td>
                   <td className="p-3">
                     <div className="font-medium">{ord.customer_name}</div>
-                    <div className="text-xs text-stone-500">
-                      {ord.customer_phone}
-                    </div>
-                    <div className="text-xs text-stone-500">
-                      {ord.delivery_address}
-                    </div>
+                    <div className="text-xs text-stone-500">{ord.customer_phone}</div>
+                    <div className="text-xs text-stone-500">{ord.delivery_address}</div>
                   </td>
                   <td className="p-3">{ord.event_date || '-'}</td>
                   <td className="p-3">
@@ -723,8 +649,7 @@ export default function AdminDashboard() {
                           />
                         )}
                         <span>
-                          {i.name} {i.type_name ? `(${i.type_name})` : ''} ×{' '}
-                          {i.qty}
+                          {i.name} {i.type_name ? `(${i.type_name})` : ''} × {i.qty}
                         </span>
                       </div>
                     ))}
@@ -733,22 +658,14 @@ export default function AdminDashboard() {
                   <td className="p-3">
                     <select
                       value={ord.status}
-                      onChange={(e) =>
-                        updateOrderStatus(ord.id, e.target.value)
-                      }
+                      onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
                       className={`border rounded p-1 text-xs font-semibold ${
                         ord.status === 'Confirmed'
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                           : 'bg-white'
                       }`}
                     >
-                      {[
-                        'Pending',
-                        'Confirmed',
-                        'Dispatched',
-                        'Delivered',
-                        'Cancelled',
-                      ].map((s) => (
+                      {['Pending', 'Confirmed', 'Dispatched', 'Delivered', 'Cancelled'].map((s) => (
                         <option key={s} value={s}>
                           {s}
                         </option>
@@ -778,10 +695,7 @@ export default function AdminDashboard() {
 
       {/* 1. Store Logo, 2. Add Category, 3. Add Type */}
       <div className="grid md:grid-cols-3 gap-6">
-        <form
-          onSubmit={handleUpdateLogo}
-          className="bg-white p-5 rounded-xl border space-y-3"
-        >
+        <form onSubmit={handleUpdateLogo} className="bg-white p-5 rounded-xl border space-y-3">
           <h2 className="font-bold">1. Store Logo</h2>
           <input
             type="file"
@@ -798,10 +712,7 @@ export default function AdminDashboard() {
           </button>
         </form>
 
-        <form
-          onSubmit={handleAddCategory}
-          className="bg-white p-5 rounded-xl border space-y-3"
-        >
+        <form onSubmit={handleAddCategory} className="bg-white p-5 rounded-xl border space-y-3">
           <h2 className="font-bold">2. Add Category ({categories.length})</h2>
           <input
             placeholder="e.g. Bridal Poola Jada"
@@ -815,18 +726,11 @@ export default function AdminDashboard() {
           </button>
         </form>
 
-        <form
-          onSubmit={handleAddType}
-          className="bg-white p-5 rounded-xl border space-y-3"
-        >
-          <h2 className="font-bold">
-            3. Add Filter Type to Category ({types.length})
-          </h2>
+        <form onSubmit={handleAddType} className="bg-white p-5 rounded-xl border space-y-3">
+          <h2 className="font-bold">3. Add Filter Type to Category ({types.length})</h2>
           <select
             value={newType.category_id}
-            onChange={(e) =>
-              setNewType({ ...newType, category_id: e.target.value })
-            }
+            onChange={(e) => setNewType({ ...newType, category_id: e.target.value })}
             className="w-full border p-2 rounded-lg text-sm"
             required
           >
@@ -850,22 +754,13 @@ export default function AdminDashboard() {
         </form>
       </div>
 
-      {/* 4. Add New Product */}
-      <form
-        onSubmit={handleAddProduct}
-        className="bg-white p-6 rounded-xl border space-y-4"
-      >
+      {/* 4. Add New Product (Category -> Type -> Colour -> Item Name -> Price) */}
+      <form onSubmit={handleAddProduct} className="bg-white p-6 rounded-xl border space-y-4">
         <h2 className="font-bold text-lg">4. Add New Poola Jada Item</h2>
-        <div className="grid md:grid-cols-4 gap-4">
+        <div className="grid sm:grid-cols-2 md:grid-cols-5 gap-3">
           <select
             value={productForm.category_id}
-            onChange={(e) =>
-              setProductForm({
-                ...productForm,
-                category_id: e.target.value,
-                type_id: '',
-              })
-            }
+            onChange={(e) => setProductForm({ ...productForm, category_id: e.target.value, type_id: '' })}
             className="border p-2.5 rounded-lg text-sm"
             required
           >
@@ -879,9 +774,7 @@ export default function AdminDashboard() {
 
           <select
             value={productForm.type_id}
-            onChange={(e) =>
-              setProductForm({ ...productForm, type_id: e.target.value })
-            }
+            onChange={(e) => setProductForm({ ...productForm, type_id: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
           >
             <option value="">Select Type (Optional)</option>
@@ -895,11 +788,16 @@ export default function AdminDashboard() {
           </select>
 
           <input
+            placeholder="Item Colour (e.g. Red & White)"
+            value={productForm.color}
+            onChange={(e) => setProductForm({ ...productForm, color: e.target.value })}
+            className="border p-2.5 rounded-lg text-sm"
+          />
+
+          <input
             placeholder="Item Name"
             value={productForm.name}
-            onChange={(e) =>
-              setProductForm({ ...productForm, name: e.target.value })
-            }
+            onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
             required
           />
@@ -908,9 +806,7 @@ export default function AdminDashboard() {
             type="number"
             placeholder="Price (₹)"
             value={productForm.price}
-            onChange={(e) =>
-              setProductForm({ ...productForm, price: e.target.value })
-            }
+            onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
             className="border p-2.5 rounded-lg text-sm"
             required
           />
@@ -934,29 +830,19 @@ export default function AdminDashboard() {
 
       {/* 5. Manage Catalog Items */}
       <div className="bg-white p-6 rounded-xl border">
-        <h2 className="font-bold text-lg mb-4">
-          Published Items ({products.length})
-        </h2>
+        <h2 className="font-bold text-lg mb-4">Published Items ({products.length})</h2>
         <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
           {products.map((p) => (
-            <div
-              key={p.id}
-              className="border rounded-lg p-3 flex flex-col justify-between"
-            >
+            <div key={p.id} className="border rounded-lg p-3 flex flex-col justify-between">
               <div>
-                <img
-                  src={p.photo_url}
-                  alt={p.name}
-                  className="w-full h-36 object-cover rounded mb-2"
-                />
+                <img src={p.photo_url} alt={p.name} className="w-full h-36 object-cover rounded mb-2" />
                 <div className="text-xs text-stone-500">
-                  {p.categories?.name}{' '}
-                  {p.product_types?.name ? `• ${p.product_types.name}` : ''}
+                  {p.categories?.name}
+                  {p.product_types?.name ? ` • ${p.product_types.name}` : ''}
+                  {p.color ? ` • ${p.color}` : ''}
                 </div>
                 <div className="font-semibold text-sm">{p.name}</div>
-                <div className="text-rose-900 font-bold text-sm">
-                  ₹{p.price}
-                </div>
+                <div className="text-rose-900 font-bold text-sm">₹{p.price}</div>
               </div>
               <button
                 onClick={() => handleDeleteProduct(p.id)}
@@ -994,8 +880,7 @@ export default function AdminDashboard() {
                     {siteSettings?.store_name || 'Sree Poola Jada'}
                   </h2>
                   <p className="text-xs text-amber-100/85">
-                    Bridal &amp; Traditional Floral Creations • Official Order
-                    Invoice
+                    Bridal &amp; Traditional Floral Creations • Official Order Invoice
                   </p>
                   {siteSettings?.store_address && (
                     <p className="text-[11px] text-amber-200/90 mt-0.5">
@@ -1009,8 +894,7 @@ export default function AdminDashboard() {
                   Invoice #
                 </div>
                 <div className="text-lg font-bold">
-                  {activeInvoice.order_number ||
-                    activeInvoice.id.slice(0, 8).toUpperCase()}
+                  {activeInvoice.order_number || activeInvoice.id.slice(0, 8).toUpperCase()}
                 </div>
                 <span
                   className={`inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold ${
@@ -1027,28 +911,18 @@ export default function AdminDashboard() {
             <div className="p-6 space-y-6">
               <div className="grid sm:grid-cols-2 gap-4 bg-amber-50/70 p-4 rounded-xl border border-amber-200 text-sm">
                 <div>
-                  <div className="text-xs font-bold uppercase text-stone-500">
-                    Billed To
-                  </div>
+                  <div className="text-xs font-bold uppercase text-stone-500">Billed To</div>
                   <div className="font-bold text-stone-900 text-base mt-0.5">
                     {activeInvoice.customer_name}
                   </div>
-                  <div className="text-stone-700">
-                    {activeInvoice.customer_phone}
-                  </div>
-                  <div className="text-stone-600 text-xs mt-1">
-                    {activeInvoice.delivery_address}
-                  </div>
+                  <div className="text-stone-700">{activeInvoice.customer_phone}</div>
+                  <div className="text-stone-600 text-xs mt-1">{activeInvoice.delivery_address}</div>
                 </div>
                 <div className="sm:text-right">
-                  <div className="text-xs font-bold uppercase text-stone-500">
-                    Order &amp; Event Details
-                  </div>
+                  <div className="text-xs font-bold uppercase text-stone-500">Order &amp; Event Details</div>
                   <div className="text-stone-700 mt-0.5">
                     <span className="font-semibold">Date:</span>{' '}
-                    {new Date(activeInvoice.created_at).toLocaleDateString(
-                      'en-IN'
-                    )}
+                    {new Date(activeInvoice.created_at).toLocaleDateString('en-IN')}
                   </div>
                   {activeInvoice.event_date && (
                     <div className="text-rose-900 font-semibold">
@@ -1070,45 +944,37 @@ export default function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {(activeInvoice.items || []).map(
-                      (item: any, idx: number) => {
-                        const photo = resolveItemPhoto(item);
-                        return (
-                          <tr key={idx}>
-                            <td className="p-3">
-                              {photo ? (
-                                <img
-                                  src={photo}
-                                  alt={item.name}
-                                  className="w-16 h-16 rounded-lg object-cover border border-amber-200 shadow-sm"
-                                />
-                              ) : (
-                                <div className="w-16 h-16 rounded-lg bg-stone-100 flex items-center justify-center text-xs text-stone-400">
-                                  No Photo
-                                </div>
-                              )}
-                            </td>
-                            <td className="p-3">
-                              <div className="font-bold text-stone-900">
-                                {item.name}
+                    {(activeInvoice.items || []).map((item: any, idx: number) => {
+                      const photo = resolveItemPhoto(item);
+                      return (
+                        <tr key={idx}>
+                          <td className="p-3">
+                            {photo ? (
+                              <img
+                                src={photo}
+                                alt={item.name}
+                                className="w-16 h-16 rounded-lg object-cover border border-amber-200 shadow-sm"
+                              />
+                            ) : (
+                              <div className="w-16 h-16 rounded-lg bg-stone-100 flex items-center justify-center text-xs text-stone-400">
+                                No Photo
                               </div>
-                              {item.type_name && (
-                                <div className="text-xs text-stone-500">
-                                  {item.type_name}
-                                </div>
-                              )}
-                            </td>
-                            <td className="p-3 text-right">₹{item.price}</td>
-                            <td className="p-3 text-center font-semibold">
-                              {item.qty}
-                            </td>
-                            <td className="p-3 text-right font-bold text-stone-900">
-                              ₹{Number(item.price) * Number(item.qty)}
-                            </td>
-                          </tr>
-                        );
-                      }
-                    )}
+                            )}
+                          </td>
+                          <td className="p-3">
+                            <div className="font-bold text-stone-900">{item.name}</div>
+                            {item.type_name && (
+                              <div className="text-xs text-stone-500">{item.type_name}</div>
+                            )}
+                          </td>
+                          <td className="p-3 text-right">₹{item.price}</td>
+                          <td className="p-3 text-center font-semibold">{item.qty}</td>
+                          <td className="p-3 text-right font-bold text-stone-900">
+                            ₹{Number(item.price) * Number(item.qty)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1142,9 +1008,7 @@ export default function AdminDashboard() {
 
                   {activeInvoice.status !== 'Confirmed' && (
                     <button
-                      onClick={() =>
-                        updateOrderStatus(activeInvoice.id, 'Confirmed')
-                      }
+                      onClick={() => updateOrderStatus(activeInvoice.id, 'Confirmed')}
                       className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-rose-950 px-4 py-2.5 rounded-xl text-sm font-bold"
                     >
                       <CheckCircle className="w-4 h-4" /> Confirm Order
@@ -1155,8 +1019,7 @@ export default function AdminDashboard() {
                     onClick={() => handleConfirmAndShareWhatsApp(activeInvoice)}
                     className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow"
                   >
-                    <Share2 className="w-4 h-4" /> Confirm &amp; Share on
-                    WhatsApp
+                    <Share2 className="w-4 h-4" /> Confirm &amp; Share on WhatsApp
                   </button>
                 </div>
               </div>
