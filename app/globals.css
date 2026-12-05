@@ -6,7 +6,7 @@
 .flower-garden-bg {
   background-color: #fef08a;
   background-image:
-    url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cg opacity='0.28'%3E%3C!-- Mango Leaf 1 --%3E%3Cpath d='M34 16 C22 28, 22 44, 34 56 C46 44, 46 28, 34 16 Z' fill='%2315803d' stroke='%2314532d' stroke-width='1' transform='rotate(-22 34 36)'/%3E%3Cpath d='M34 18 L34 53' stroke='%2386efac' stroke-width='1' transform='rotate(-22 34 36)'/%3E%3C!-- Mango Leaf 2 --%3E%3Cpath d='M124 96 C112 108, 112 124, 124 136 C136 124, 136 108, 124 96 Z' fill='%2316a34a' stroke='%2314532d' stroke-width='1' transform='rotate(28 124 116)'/%3E%3Cpath d='M124 98 L124 133' stroke='%23bbf7d0' stroke-width='1' transform='rotate(28 124 116)'/%3E%3C!-- Golden Rice Grains (Talambralu) --%3E%3Cellipse cx='84' cy='26' rx='4.5' ry='2' fill='%23d97706' transform='rotate(32 84 26)'/%3E%3Cellipse cx='96' cy='34' rx='4.5' ry='2' fill='%23b45309' transform='rotate(-18 96 34)'/%3E%3Cellipse cx='76' cy='40' rx='4.5' ry='2' fill='%23f59e0b' transform='rotate(65 76 40)'/%3E%3Cellipse cx='26' cy='108' rx='4.5' ry='2' fill='%23d97706' transform='rotate(-35 26 108)'/%3E%3Cellipse cx='40' cy='116' rx='4.5' ry='2' fill='%23b45309' transform='rotate(20 40 116)'/%3E%3Cellipse cx='32' cy='128' rx='4.5' ry='2' fill='%23f59e0b' transform='rotate(75 32 128)'/%3E%3Cellipse cx='126' cy='34' rx='4' ry='1.8' fill='%23d97706' transform='rotate(-45 126 34)'/%3E%3Cellipse cx='78' cy='138' rx='4' ry='1.8' fill='%23b45309' transform='rotate(15 78 138)'/%3E%3C!-- Small Marigold Blossoms --%3E%3Ccircle cx='132' cy='46' r='5' fill='%23f97316'/%3E%3Ccircle cx='132' cy='46' r='2' fill='%23fef08a'/%3E%3Ccircle cx='68' cy='92' r='4.5' fill='%23ea580c'/%3E%3Ccircle cx='68' cy='92' r='1.8' fill='%23fef08a'/%3E%3C/g%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg width='160' height='160' viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cg opacity='0.28'%3E%3Cpath d='M34 16 C22 28, 22 44, 34 56 C46 44, 46 28, 34 16 Z' fill='%2315803d' stroke='%2314532d' stroke-width='1' transform='rotate(-22 34 36)'/%3E%3Cpath d='M34 18 L34 53' stroke='%2386efac' stroke-width='1' transform='rotate(-22 34 36)'/%3E%3Cpath d='M124 96 C112 108, 112 124, 124 136 C136 124, 136 108, 124 96 Z' fill='%2316a34a' stroke='%2314532d' stroke-width='1' transform='rotate(28 124 116)'/%3E%3Cpath d='M124 98 L124 133' stroke='%23bbf7d0' stroke-width='1' transform='rotate(28 124 116)'/%3E%3Cellipse cx='84' cy='26' rx='4.5' ry='2' fill='%23d97706' transform='rotate(32 84 26)'/%3E%3Cellipse cx='96' cy='34' rx='4.5' ry='2' fill='%23b45309' transform='rotate(-18 96 34)'/%3E%3Cellipse cx='76' cy='40' rx='4.5' ry='2' fill='%23f59e0b' transform='rotate(65 76 40)'/%3E%3Cellipse cx='26' cy='108' rx='4.5' ry='2' fill='%23d97706' transform='rotate(-35 26 108)'/%3E%3Cellipse cx='40' cy='116' rx='4.5' ry='2' fill='%23b45309' transform='rotate(20 40 116)'/%3E%3Cellipse cx='32' cy='128' rx='4.5' ry='2' fill='%23f59e0b' transform='rotate(75 32 128)'/%3E%3Cellipse cx='126' cy='34' rx='4' ry='1.8' fill='%23d97706' transform='rotate(-45 126 34)'/%3E%3Cellipse cx='78' cy='138' rx='4' ry='1.8' fill='%23b45309' transform='rotate(15 78 138)'/%3E%3Ccircle cx='132' cy='46' r='5' fill='%23f97316'/%3E%3Ccircle cx='132' cy='46' r='2' fill='%23fef08a'/%3E%3Ccircle cx='68' cy='92' r='4.5' fill='%23ea580c'/%3E%3Ccircle cx='68' cy='92' r='1.8' fill='%23fef08a'/%3E%3C/g%3E%3C/svg%3E"),
     radial-gradient(circle at 20% 20%, rgba(254, 249, 195, 0.85) 0%, transparent 55%),
     linear-gradient(180deg, #fef9c3 0%, #fef08a 50%, #fde047 100%);
   background-attachment: fixed;
@@ -20,207 +20,173 @@
     linear-gradient(135deg, #4c0519 0%, #881337 50%, #4c0519 100%);
 }
 
-/* Falling Real Jasmine Flowers (Mallepuvvu) All Over the Screen */
-@keyframes jasmineFall {
-  0% {
-    transform: translateY(-40px) translateX(0px) rotate(0deg);
-    opacity: 0;
+@layer utilities {
+  /* Falling Real Jasmine Flowers (Mallepuvvu) All Over the Screen */
+  @keyframes jasmineFall {
+    0% {
+      transform: translate3d(0, -40px, 0) rotate(0deg);
+      opacity: 0;
+    }
+    10% {
+      opacity: 0.92;
+    }
+    50% {
+      transform: translate3d(22px, 50vh, 0) rotate(180deg);
+      opacity: 0.85;
+    }
+    90% {
+      opacity: 0.75;
+    }
+    100% {
+      transform: translate3d(-18px, 105vh, 0) rotate(360deg);
+      opacity: 0;
+    }
   }
-  10% {
-    opacity: 0.92;
-  }
-  50% {
-    transform: translateY(50vh) translateX(22px) rotate(180deg);
-    opacity: 0.85;
-  }
-  90% {
-    opacity: 0.75;
-  }
-  100% {
-    transform: translateY(105vh) translateX(-18px) rotate(360deg);
-    opacity: 0;
-  }
-}
 
-.anim-jasmine-1 {
-  animation: jasmineFall 12s linear infinite;
-  will-change: transform, opacity;
-}
-.anim-jasmine-2 {
-  animation: jasmineFall 15s linear infinite 2.5s;
-  will-change: transform, opacity;
-}
-.anim-jasmine-3 {
-  animation: jasmineFall 13.5s linear infinite 5s;
-  will-change: transform, opacity;
-}
-.anim-jasmine-4 {
-  animation: jasmineFall 16s linear infinite 1.2s;
-  will-change: transform, opacity;
-}
-.anim-jasmine-5 {
-  animation: jasmineFall 14s linear infinite 7.2s;
-  will-change: transform, opacity;
-}
-.anim-jasmine-6 {
-  animation: jasmineFall 17s linear infinite 4s;
-  will-change: transform, opacity;
-}
-.anim-jasmine-7 {
-  animation: jasmineFall 12.8s linear infinite 8.8s;
-  will-change: transform, opacity;
-}
-.anim-jasmine-8 {
-  animation: jasmineFall 15.5s linear infinite 10.5s;
-  will-change: transform, opacity;
-}
+  .anim-jasmine-1 { animation: jasmineFall 12s linear infinite; }
+  .anim-jasmine-2 { animation: jasmineFall 15s linear infinite 2.5s; }
+  .anim-jasmine-3 { animation: jasmineFall 13.5s linear infinite 5s; }
+  .anim-jasmine-4 { animation: jasmineFall 16s linear infinite 1.2s; }
+  .anim-jasmine-5 { animation: jasmineFall 14s linear infinite 7.2s; }
+  .anim-jasmine-6 { animation: jasmineFall 17s linear infinite 4s; }
+  .anim-jasmine-7 { animation: jasmineFall 12.8s linear infinite 8.8s; }
+  .anim-jasmine-8 { animation: jasmineFall 15.5s linear infinite 10.5s; }
 
-/* Gentle Mamidi Toranam Breeze Sway */
-@keyframes toranamBreeze {
-  0%, 100% {
-    transform: translateX(0px) skewX(0deg);
+  /* Gentle Mamidi Toranam Breeze Sway */
+  @keyframes toranamBreeze {
+    0%, 100% { transform: translateX(0px) skewX(0deg); }
+    25% { transform: translateX(3px) skewX(-1.4deg); }
+    75% { transform: translateX(-3px) skewX(1.4deg); }
   }
-  25% {
-    transform: translateX(3px) skewX(-1.4deg);
-  }
-  75% {
-    transform: translateX(-3px) skewX(1.4deg);
-  }
-}
 
-@keyframes petalShower {
-  0% {
-    transform: translateY(0px) rotate(0deg);
-    opacity: 0;
+  .anim-toranam-sway {
+    transform-origin: top center;
+    animation: toranamBreeze 5.5s ease-in-out infinite;
   }
-  15% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(145px) rotate(240deg);
-    opacity: 0;
-  }
-}
 
-/* Groom steps forward & lifts arms during first half (0% - 50%) */
-@keyframes groomExchange {
-  0%, 55%, 100% {
-    transform: translateX(0px) translateY(0px);
+  /* Showering Flower Petals & Talambralu */
+  @keyframes petalShower {
+    0% { transform: translateY(0px) rotate(0deg); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translateY(145px) rotate(240deg); opacity: 0; }
   }
-  20%, 35% {
-    transform: translateX(18px) translateY(-3px);
-  }
-}
 
-/* Groom's Poola Danda lifts up and lands gracefully onto the Bride's neck */
-@keyframes groomGarlandMove {
-  0%, 100% {
-    transform: translate(0px, 0px) scale(0.95);
-    opacity: 1;
-  }
-  18% {
-    transform: translate(36px, -28px) scale(1.06);
-  }
-  32%, 46% {
-    transform: translate(86px, 4px) scale(1);
-  }
-  52% {
-    transform: translate(86px, 4px) scale(1);
-    opacity: 0;
-  }
-  56% {
-    transform: translate(0px, 0px) scale(0.95);
-    opacity: 0;
-  }
-  65% {
-    opacity: 1;
-  }
-}
+  .anim-petal-1 { animation: petalShower 3.4s ease-in infinite; }
+  .anim-petal-2 { animation: petalShower 4s ease-in infinite 0.8s; }
+  .anim-petal-3 { animation: petalShower 3.7s ease-in infinite 1.6s; }
+  .anim-petal-4 { animation: petalShower 4.3s ease-in infinite 2.4s; }
 
-/* Bride steps forward & lifts arms during second half (50% - 100%) */
-@keyframes brideExchange {
-  0%, 50%, 100% {
-    transform: translateX(0px) translateY(0px);
+  /* 1. Groom steps forward & bows slightly during 0% - 48% */
+  @keyframes groomStep {
+    0%, 52%, 100% { transform: translate(0px, 0px); }
+    18%, 36% { transform: translate(22px, -2px); }
   }
-  70%, 85% {
-    transform: translateX(-18px) translateY(-3px);
+
+  /* Groom's arm lifts high to place garland over Bride's head */
+  @keyframes groomArmLift {
+    0%, 50%, 100% { transform: rotate(0deg); }
+    18%, 34% { transform: rotate(-28deg); }
   }
-}
 
-/* Bride's Poola Danda lifts up and lands gracefully onto the Groom's neck */
-@keyframes brideGarlandMove {
-  0%, 48% {
-    transform: translate(0px, 0px) scale(0.95);
-    opacity: 1;
+  /* Groom's Poola Danda arcs up over Bride's head and settles on her shoulders */
+  @keyframes groomGarlandArc {
+    0%, 6% {
+      transform: translate(0px, 0px) scale(0.95);
+      opacity: 1;
+    }
+    20% {
+      transform: translate(56px, -36px) scale(1.08);
+      opacity: 1;
+    }
+    34%, 46% {
+      transform: translate(96px, 2px) scale(1);
+      opacity: 1;
+    }
+    52%, 88% {
+      transform: translate(96px, 2px) scale(1);
+      opacity: 0;
+    }
+    92% {
+      transform: translate(0px, 0px) scale(0.95);
+      opacity: 0;
+    }
+    100% {
+      transform: translate(0px, 0px) scale(0.95);
+      opacity: 1;
+    }
   }
-  68% {
-    transform: translate(-36px, -28px) scale(1.06);
+
+  /* 2. Bride steps forward & bows slightly during 50% - 98% */
+  @keyframes brideStep {
+    0%, 48%, 100% { transform: translate(0px, 0px); }
+    68%, 86% { transform: translate(-22px, -2px); }
   }
-  82%, 94% {
-    transform: translate(-86px, 4px) scale(1);
-    opacity: 1;
+
+  /* Bride's arm lifts high to place garland over Groom's head */
+  @keyframes brideArmLift {
+    0%, 48%, 100% { transform: rotate(0deg); }
+    68%, 84% { transform: rotate(28deg); }
   }
-  98% {
-    transform: translate(-86px, 4px) scale(1);
-    opacity: 0;
+
+  /* Bride's Poola Danda arcs up over Groom's head and settles on his shoulders */
+  @keyframes brideGarlandArc {
+    0%, 54% {
+      transform: translate(0px, 0px) scale(0.95);
+      opacity: 1;
+    }
+    70% {
+      transform: translate(-56px, -36px) scale(1.08);
+      opacity: 1;
+    }
+    84%, 95% {
+      transform: translate(-96px, 2px) scale(1);
+      opacity: 1;
+    }
+    99% {
+      transform: translate(-96px, 2px) scale(1);
+      opacity: 0;
+    }
   }
-}
 
-/* Surrounding Wedding Guests & Priest Joyful Sway / Blessing Motion */
-@keyframes guestCheer {
-  0%, 100% {
-    transform: translateY(0px);
+  /* Surrounding Wedding Guests & Priest Joyful Blessing Motion */
+  @keyframes guestCheer {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-2.5px); }
   }
-  50% {
-    transform: translateY(-2.5px);
+
+  .anim-groom {
+    transform-box: view-box;
+    animation: groomStep 6.4s ease-in-out infinite;
   }
-}
 
-.anim-toranam-sway {
-  transform-origin: top center;
-  animation: toranamBreeze 5.5s ease-in-out infinite;
-  will-change: transform;
-}
+  .anim-groom-arm {
+    transform-box: fill-box;
+    transform-origin: 0% 50%;
+    animation: groomArmLift 6.4s ease-in-out infinite;
+  }
 
-.anim-petal-1 {
-  animation: petalShower 3.4s ease-in infinite;
-}
-.anim-petal-2 {
-  animation: petalShower 4s ease-in infinite 0.8s;
-}
-.anim-petal-3 {
-  animation: petalShower 3.7s ease-in infinite 1.6s;
-}
-.anim-petal-4 {
-  animation: petalShower 4.3s ease-in infinite 2.4s;
-}
+  .anim-danda-groom {
+    transform-box: view-box;
+    animation: groomGarlandArc 6.4s ease-in-out infinite;
+  }
 
-.anim-groom {
-  animation: groomExchange 6s ease-in-out infinite;
-  will-change: transform;
-}
+  .anim-bride {
+    transform-box: view-box;
+    animation: brideStep 6.4s ease-in-out infinite;
+  }
 
-.anim-bride {
-  animation: brideExchange 6s ease-in-out infinite;
-  will-change: transform;
-}
+  .anim-bride-arm {
+    transform-box: fill-box;
+    transform-origin: 100% 50%;
+    animation: brideArmLift 6.4s ease-in-out infinite;
+  }
 
-.anim-danda-groom {
-  animation: groomGarlandMove 6s ease-in-out infinite;
-  will-change: transform, opacity;
-}
+  .anim-danda-bride {
+    transform-box: view-box;
+    animation: brideGarlandArc 6.4s ease-in-out infinite;
+  }
 
-.anim-danda-bride {
-  animation: brideGarlandMove 6s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.anim-guest-1 {
-  animation: guestCheer 2.4s ease-in-out infinite;
-}
-.anim-guest-2 {
-  animation: guestCheer 2.7s ease-in-out infinite 0.6s;
-}
-.anim-guest-3 {
-  animation: guestCheer 2.5s ease-in-out infinite 1.2s;
+  .anim-guest-1 { animation: guestCheer 2.4s ease-in-out infinite; }
+  .anim-guest-2 { animation: guestCheer 2.7s ease-in-out infinite 0.6s; }
+  .anim-guest-3 { animation: guestCheer 2.5s ease-in-out infinite 1.2s; }
 }

@@ -11,9 +11,7 @@ function JasmineFlowerSvg({ className }: { className: string }) {
       className={`w-6 h-6 drop-shadow-sm ${className}`}
       aria-hidden="true"
     >
-      {/* Tender Green Calyx Stem */}
       <path d="M18 28 L18 34 M14 29 L18 27 L22 29" stroke="#15803d" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      {/* 7 Realistic White Jasmine Petals (Mallepuvvu) */}
       <ellipse cx="18" cy="8" rx="3.2" ry="7.5" fill="#ffffff" stroke="#e7e5e4" strokeWidth="0.6" />
       <ellipse cx="18" cy="8" rx="3.2" ry="7.5" fill="#ffffff" stroke="#e7e5e4" strokeWidth="0.6" transform="rotate(51 18 18)" />
       <ellipse cx="18" cy="8" rx="3.2" ry="7.5" fill="#fefce8" stroke="#e7e5e4" strokeWidth="0.6" transform="rotate(102 18 18)" />
@@ -21,7 +19,6 @@ function JasmineFlowerSvg({ className }: { className: string }) {
       <ellipse cx="18" cy="8" rx="3.2" ry="7.5" fill="#fefce8" stroke="#e7e5e4" strokeWidth="0.6" transform="rotate(205 18 18)" />
       <ellipse cx="18" cy="8" rx="3.2" ry="7.5" fill="#ffffff" stroke="#e7e5e4" strokeWidth="0.6" transform="rotate(257 18 18)" />
       <ellipse cx="18" cy="8" rx="3.2" ry="7.5" fill="#fefce8" stroke="#e7e5e4" strokeWidth="0.6" transform="rotate(308 18 18)" />
-      {/* Warm Cream-Green Center Bud */}
       <circle cx="18" cy="18" r="2.8" fill="#fef08a" stroke="#eab308" strokeWidth="0.7" />
     </svg>
   );
@@ -36,10 +33,7 @@ export default function Storefront() {
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [selectedColor, setSelectedColor] = useState<string>('ALL');
 
-  // Full-screen image preview state
   const [previewProduct, setPreviewProduct] = useState<any | null>(null);
-
-  // Cart & Checkout states
   const [cart, setCart] = useState<any[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [customer, setCustomer] = useState({ name: '', phone: '', address: '', event_date: '' });
@@ -189,30 +183,14 @@ export default function Storefront() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-20 overflow-hidden"
       >
-        <div className="absolute left-[5%] -top-10 anim-jasmine-1">
-          <JasmineFlowerSvg className="w-6 h-6" />
-        </div>
-        <div className="absolute left-[18%] -top-10 anim-jasmine-2">
-          <JasmineFlowerSvg className="w-5 h-5" />
-        </div>
-        <div className="absolute left-[32%] -top-10 anim-jasmine-3">
-          <JasmineFlowerSvg className="w-7 h-7" />
-        </div>
-        <div className="absolute left-[47%] -top-10 anim-jasmine-4">
-          <JasmineFlowerSvg className="w-5 h-5" />
-        </div>
-        <div className="absolute left-[61%] -top-10 anim-jasmine-5">
-          <JasmineFlowerSvg className="w-6 h-6" />
-        </div>
-        <div className="absolute left-[74%] -top-10 anim-jasmine-6">
-          <JasmineFlowerSvg className="w-5 h-5" />
-        </div>
-        <div className="absolute left-[86%] -top-10 anim-jasmine-7">
-          <JasmineFlowerSvg className="w-7 h-7" />
-        </div>
-        <div className="absolute left-[94%] -top-10 anim-jasmine-8">
-          <JasmineFlowerSvg className="w-5 h-5" />
-        </div>
+        <div className="absolute left-[5%] -top-10 anim-jasmine-1"><JasmineFlowerSvg className="w-6 h-6" /></div>
+        <div className="absolute left-[18%] -top-10 anim-jasmine-2"><JasmineFlowerSvg className="w-5 h-5" /></div>
+        <div className="absolute left-[32%] -top-10 anim-jasmine-3"><JasmineFlowerSvg className="w-7 h-7" /></div>
+        <div className="absolute left-[47%] -top-10 anim-jasmine-4"><JasmineFlowerSvg className="w-5 h-5" /></div>
+        <div className="absolute left-[61%] -top-10 anim-jasmine-5"><JasmineFlowerSvg className="w-6 h-6" /></div>
+        <div className="absolute left-[74%] -top-10 anim-jasmine-6"><JasmineFlowerSvg className="w-5 h-5" /></div>
+        <div className="absolute left-[86%] -top-10 anim-jasmine-7"><JasmineFlowerSvg className="w-7 h-7" /></div>
+        <div className="absolute left-[94%] -top-10 anim-jasmine-8"><JasmineFlowerSvg className="w-5 h-5" /></div>
       </div>
 
       {/* Floating Cart Button */}
@@ -356,7 +334,8 @@ export default function Storefront() {
                 <circle cx="150" cy="66" r="2.2" fill="#fef08a" />
                 <circle cx="154" cy="71" r="1.4" fill="#292524" />
                 <path d="M152 76 Q155 78 158 76" stroke="#7c2d12" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-                <path d="M162 102 L188 92" stroke="#f1c27d" strokeWidth="5" strokeLinecap="round" />
+                {/* Lifting Arm */}
+                <path className="anim-groom-arm" d="M162 102 L188 94" stroke="#f1c27d" strokeWidth="5" strokeLinecap="round" />
               </g>
 
               {/* CENTER BRIDE */}
@@ -371,21 +350,22 @@ export default function Storefront() {
                 <circle cx="263" cy="66" r="2.2" fill="#facc15" />
                 <circle cx="263" cy="73" r="1.4" fill="#292524" />
                 <path d="M259 78 Q262 80 265 78" stroke="#881337" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-                <path d="M256 104 L230 94" stroke="#f5cba7" strokeWidth="4.5" strokeLinecap="round" />
+                {/* Lifting Arm */}
+                <path className="anim-bride-arm" d="M256 104 L230 96" stroke="#f5cba7" strokeWidth="4.5" strokeLinecap="round" />
               </g>
 
-              {/* GROOM'S POOLA DANDA */}
+              {/* GROOM'S POOLA DANDA (Starts in Groom's hands x=166..194, arcs onto Bride's shoulders x=262..290) */}
               <g className="anim-danda-groom">
-                <path d="M168 88 Q182 128 196 88" fill="none" stroke="#facc15" strokeWidth="6" strokeLinecap="round" />
-                <path d="M168 88 Q182 128 196 88" fill="none" stroke="#f43f5e" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
-                <circle cx="182" cy="109" r="4.5" fill="#e11d48" stroke="#fef08a" strokeWidth="1.2" />
+                <path d="M166 92 Q180 128 194 92" fill="none" stroke="#facc15" strokeWidth="6" strokeLinecap="round" />
+                <path d="M166 92 Q180 128 194 92" fill="none" stroke="#f43f5e" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
+                <circle cx="180" cy="111" r="4.5" fill="#e11d48" stroke="#fef08a" strokeWidth="1.2" />
               </g>
 
-              {/* BRIDE'S POOLA DANDA */}
+              {/* BRIDE'S POOLA DANDA (Starts in Bride's hands x=224..252, arcs onto Groom's shoulders x=128..156) */}
               <g className="anim-danda-bride">
-                <path d="M222 90 Q236 130 250 90" fill="none" stroke="#fef9c3" strokeWidth="6" strokeLinecap="round" />
-                <path d="M222 90 Q236 130 250 90" fill="none" stroke="#f97316" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
-                <circle cx="236" cy="111" r="4.5" fill="#f97316" stroke="#fef9c3" strokeWidth="1.2" />
+                <path d="M224 94 Q238 130 252 94" fill="none" stroke="#fef9c3" strokeWidth="6" strokeLinecap="round" />
+                <path d="M224 94 Q238 130 252 94" fill="none" stroke="#f97316" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
+                <circle cx="238" cy="113" r="4.5" fill="#f97316" stroke="#fef9c3" strokeWidth="1.2" />
               </g>
 
               {/* Mandapam Floor Base */}
@@ -395,7 +375,7 @@ export default function Storefront() {
         </div>
       </section>
 
-      {/* Signature Floral Collections Section (Scrolls Naturally — Not Fixed on Screen, Each Card in Distinct Colour) */}
+      {/* Signature Floral Collections Section (Scrolls Naturally) */}
       <section className="mb-8">
         <div className="flex items-center gap-2 mb-3">
           <Sparkles className="w-4 h-4 text-rose-800" />
