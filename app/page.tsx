@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '../lib/supabase';
-import { ShoppingBag, X, Plus, Minus, CheckCircle2, Sparkles, ZoomIn } from 'lucide-react';
+import {
+  ShoppingBag,
+  X,
+  Plus,
+  Minus,
+  CheckCircle2,
+  Sparkles,
+  ZoomIn,
+  Share2,
+  SlidersHorizontal,
+} from 'lucide-react';
 
 function JasmineFlowerSvg({ className }: { className: string }) {
   return (
@@ -26,6 +36,7 @@ function JasmineFlowerSvg({ className }: { className: string }) {
 
 export default function Storefront() {
   const supabase = createClient();
+  const [siteSettings, setSiteSettings] = useState<any>(null);
   const [categories, setCategories] = useState<any[]>([]);
   const [types, setTypes] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
@@ -35,17 +46,22 @@ export default function Storefront() {
 
   const [previewProduct, setPreviewProduct] = useState<any | null>(null);
   const [cart, setCart] = useState<any[]>([]);
+  const [cartPulse, setCartPulse] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [customer, setCustomer] = useState({ name: '', phone: '', address: '', event_date: '' });
   const [orderSuccess, setOrderSuccess] = useState(false);
+  const [lastOrderWaUrl, setLastOrderWaUrl] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     async function loadCatalog() {
-      const [{ data: cats }, { data: pts }, { data: prods }] = await Promise.all([
+      const [{ data: settings }, { data: cats }, { data: pts }, { data: prods }] = await Promise.all([
+        supabase.from('site_settings').select('*').single(),
         supabase.from('categories').select('*').order('display_order'),
         supabase.from('product_types').select('*'),
         supabase.from('products').select('*, categories(name), product_types(name)').order('created_at', { ascending: false }),
       ]);
+      if (settings) setSiteSettings(settings);
       if (cats) setCategories(cats);
       if (pts) setTypes(pts);
       if (prods) setProducts(prods);
@@ -99,6 +115,8 @@ export default function Storefront() {
       }
       return [...prev, { ...product, qty: 1 }];
     });
+    setCartPulse(true);
+    setTimeout(() => setCartPulse(false), 650);
     setPreviewProduct(null);
     setIsCartOpen(true);
   };
@@ -113,37 +131,85 @@ export default function Storefront() {
 
   const totalAmount = cart.reduce((sum, item) => sum + Number(item.price) * item.qty, 0);
 
+  const buildAdminWhatsAppUrl = (insertedOrder: any, orderItems: any[]) => {
+    const adminRawPhone = (siteSettings?.store_phone || '').replace(/\D/g, '');
+    if (!adminRawPhone) return '';
+
+    const waAdminPhone = adminRawPhone.length === 10 ? `91${adminRawPhone}` : adminRawPhone;
+    const storeName = siteSettings?.store_name || 'Sree Poola Jada';
+    const orderRef = insertedOrder?.order_number || insertedOrder?.id?.slice(0, 8).toUpperCase() || 'NEW';
+
+    const itemLines = orderItems
+      .map(
+        (item, idx) =>
+          `${idx + 1}. *${item.name}*${item.type_name ? ` (${item.type_name})` : ''} — ${item.qty} × ₹${item.price} = ₹${item.qty * item.price}`
+      )
+      .join('\n');
+
+    const msg = [
+      `🌸 *New Online Order — ${storeName}* 🌸`,
+      `--------------------------------`,
+      `*Order #:* ${orderRef}`,
+      `*Customer:* ${customer.name}`,
+      `*Customer Phone:* ${customer.phone}`,
+      customer.event_date ? `*Event Date:* ${customer.event_date}` : null,
+      `*Delivery Address:* ${customer.address}`,
+      `--------------------------------`,
+      `*Items Ordered:*`,
+      itemLines,
+      `--------------------------------`,
+      `*Total Amount: ₹${totalAmount}*`,
+      `\nPlease review & confirm this order in the Admin Portal.`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    return `https://wa.me/${waAdminPhone}?text=${encodeURIComponent(msg)}`;
+  };
+
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0) return;
+    if (cart.length === 0 || submitting) return;
 
-    const { error } = await supabase.from('orders').insert({
-      customer_name: customer.name,
-      customer_phone: customer.phone,
-      delivery_address: customer.address,
-      event_date: customer.event_date || null,
-      items: cart.map((c) => {
-        const metaParts = [c.product_types?.name, c.color].filter(Boolean);
-        return {
-          product_id: c.id,
-          name: c.name,
-          type_name: metaParts.join(' • '),
-          color: c.color || '',
-          photo_url: c.photo_url || '',
-          price: c.price,
-          qty: c.qty,
-        };
-      }),
-      total_amount: totalAmount,
+    setSubmitting(true);
+    const formattedItems = cart.map((c) => {
+      const metaParts = [c.product_types?.name, c.color].filter(Boolean);
+      return {
+        product_id: c.id,
+        name: c.name,
+        type_name: metaParts.join(' • '),
+        color: c.color || '',
+        photo_url: c.photo_url || '',
+        price: c.price,
+        qty: c.qty,
+      };
     });
 
+    const { data, error } = await supabase
+      .from('orders')
+      .insert({
+        customer_name: customer.name,
+        customer_phone: customer.phone,
+        delivery_address: customer.address,
+        event_date: customer.event_date || null,
+        items: formattedItems,
+        total_amount: totalAmount,
+      })
+      .select()
+      .single();
+
+    setSubmitting(false);
+
     if (!error) {
+      const waUrl = buildAdminWhatsAppUrl(data, formattedItems);
+      setLastOrderWaUrl(waUrl);
       setCart([]);
+      setCustomer({ name: '', phone: '', address: '', event_date: '' });
       setOrderSuccess(true);
-      setTimeout(() => {
-        setOrderSuccess(false);
-        setIsCartOpen(false);
-      }, 3000);
+
+      if (waUrl) {
+        window.open(waUrl, '_blank');
+      }
     } else {
       alert('Failed to place order: ' + error.message);
     }
@@ -177,7 +243,7 @@ export default function Storefront() {
   ];
 
   return (
-    <main className="max-w-7xl mx-auto px-4 pt-10 pb-12 relative">
+    <main className="w-full px-4 sm:px-6 lg:px-8 pt-10 pb-12 relative">
       {/* Falling Real Jasmine Flowers (Mallepuvvu) All Over the Site */}
       <div
         aria-hidden="true"
@@ -193,18 +259,20 @@ export default function Storefront() {
         <div className="absolute left-[94%] -top-10 anim-jasmine-8"><JasmineFlowerSvg className="w-5 h-5" /></div>
       </div>
 
-      {/* Floating Cart Button */}
+      {/* #3. Floating Cart Button with Celebratory Pulse on Add */}
       <button
         onClick={() => setIsCartOpen(true)}
-        className="fixed bottom-6 right-6 z-40 bg-rose-900 text-white px-5 py-3 rounded-full shadow-lg flex items-center gap-2 hover:bg-rose-950 border border-amber-300/40"
+        className={`zari-shimmer fixed bottom-6 right-6 z-40 bg-rose-900 text-white px-5 py-3 rounded-full shadow-lg flex items-center gap-2 hover:bg-rose-950 border border-amber-300/60 transition ${
+          cartPulse ? 'anim-cart-pulse' : ''
+        }`}
       >
         <ShoppingBag className="w-5 h-5 text-amber-200" />
         <span className="font-semibold">Cart ({cart.reduce((a, b) => a + b.qty, 0)})</span>
       </button>
 
-      {/* Animated Bride & Groom Exchanging Poola Dandalu Surrounded by Family & Guests */}
+      {/* Wedding Banner with #2 Sacred Brass Deepam (Oil Lamps) */}
       <section className="mb-8 rounded-3xl border-2 border-amber-400/80 bg-gradient-to-r from-rose-950 via-rose-900 to-rose-950 p-5 md:p-7 shadow-xl overflow-hidden relative text-white">
-        <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 items-center gap-6">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 items-center gap-6">
           <div className="md:col-span-5 space-y-2.5 text-center md:text-left">
             <span className="inline-block bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-semibold px-3 py-1 rounded-full">
               ✿ Shubha Muhurtham Floral Specials
@@ -218,13 +286,13 @@ export default function Storefront() {
             <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5">
               <button
                 onClick={() => selectCategoryByName('poola dandalu')}
-                className="bg-amber-400 text-rose-950 hover:bg-amber-300 px-4 py-2 rounded-xl text-xs font-bold shadow transition"
+                className="zari-shimmer bg-amber-400 text-rose-950 hover:bg-amber-300 px-4 py-2 rounded-xl text-xs font-bold shadow transition"
               >
                 Explore Poola Dandalu
               </button>
               <button
                 onClick={() => selectCategoryByName('poola jada')}
-                className="bg-white/15 hover:bg-white/25 border border-amber-200/40 text-amber-100 px-4 py-2 rounded-xl text-xs font-semibold transition"
+                className="zari-shimmer bg-white/15 hover:bg-white/25 border border-amber-200/40 text-amber-100 px-4 py-2 rounded-xl text-xs font-semibold transition"
               >
                 Explore Poola Jada
               </button>
@@ -255,6 +323,24 @@ export default function Storefront() {
               <circle cx="300" cy="60" r="5" fill="#f97316" />
               <circle cx="350" cy="58" r="5" fill="#facc15" />
 
+              {/* #2. Left Sacred Brass Deepam (Oil Lamp) */}
+              <g>
+                <circle className="anim-diya-halo" cx="24" cy="148" r="12" fill="rgba(253, 224, 71, 0.38)" />
+                <path className="anim-diya-flame" d="M24 139 C20.5 144, 20.5 149, 24 152 C27.5 149, 27.5 144, 24 139 Z" fill="#fef08a" stroke="#f59e0b" strokeWidth="0.8" />
+                <path d="M16 153 Q24 159 32 153 Z" fill="#f59e0b" />
+                <rect x="22.8" y="156" width="2.4" height="20" fill="#d97706" />
+                <path d="M17 182 L31 182 L28 176 L20 176 Z" fill="#fbbf24" />
+              </g>
+
+              {/* #2. Right Sacred Brass Deepam (Oil Lamp) */}
+              <g>
+                <circle className="anim-diya-halo" cx="396" cy="148" r="12" fill="rgba(253, 224, 71, 0.38)" />
+                <path className="anim-diya-flame" d="M396 139 C392.5 144, 392.5 149, 396 152 C399.5 149, 399.5 144, 396 139 Z" fill="#fef08a" stroke="#f59e0b" strokeWidth="0.8" />
+                <path d="M388 153 Q396 159 404 153 Z" fill="#f59e0b" />
+                <rect x="394.8" y="156" width="2.4" height="20" fill="#d97706" />
+                <path d="M389 182 L403 182 L400 176 L392 176 Z" fill="#fbbf24" />
+              </g>
+
               {/* Background Guests */}
               <g opacity="0.65" className="anim-guest-2">
                 <circle cx="114" cy="84" r="8.5" fill="#e5b887" />
@@ -269,45 +355,45 @@ export default function Storefront() {
 
               {/* Left Guest 1: Elder Uncle / Father */}
               <g className="anim-guest-1">
-                <path d="M36 135 L58 135 L60 182 L34 182 Z" fill="#fef3c7" stroke="#d97706" strokeWidth="1" />
-                <path d="M35 102 Q47 97 59 102 L61 138 L33 138 Z" fill="#fde68a" />
-                <path d="M37 102 L57 132" stroke="#b91c1c" strokeWidth="3.5" strokeLinecap="round" />
-                <circle cx="47" cy="83" r="10" fill="#e5b887" />
-                <path d="M38 80 Q47 68 56 80" fill="#57534e" />
-                <path d="M56 108 L70 96" stroke="#e5b887" strokeWidth="3.5" strokeLinecap="round" />
+                <path d="M42 135 L64 135 L66 182 L40 182 Z" fill="#fef3c7" stroke="#d97706" strokeWidth="1" />
+                <path d="M41 102 Q53 97 65 102 L67 138 L39 138 Z" fill="#fde68a" />
+                <path d="M43 102 L63 132" stroke="#b91c1c" strokeWidth="3.5" strokeLinecap="round" />
+                <circle cx="53" cy="83" r="10" fill="#e5b887" />
+                <path d="M44 80 Q53 68 62 80" fill="#57534e" />
+                <path d="M62 108 L76 96" stroke="#e5b887" strokeWidth="3.5" strokeLinecap="round" />
               </g>
 
               {/* Left Guest 2: Aunt / Mother in Kanchipuram Silk Saree */}
               <g className="anim-guest-2">
-                <path d="M74 104 L96 104 L101 182 L69 182 Z" fill="#15803d" stroke="#fbbf24" strokeWidth="1.2" />
-                <path d="M75 105 L97 146" stroke="#f59e0b" strokeWidth="3" />
-                <circle cx="85" cy="86" r="9.5" fill="#f1c27d" />
-                <path d="M76 84 Q85 71 94 84" fill="#1c1917" />
-                <circle cx="94" cy="85" r="3" fill="#fef9c3" />
-                <circle cx="85" cy="82" r="1.5" fill="#dc2626" />
-                <path d="M93 112 L106 104" stroke="#f1c27d" strokeWidth="3.2" strokeLinecap="round" />
+                <path d="M78 104 L100 104 L105 182 L73 182 Z" fill="#15803d" stroke="#fbbf24" strokeWidth="1.2" />
+                <path d="M79 105 L101 146" stroke="#f59e0b" strokeWidth="3" />
+                <circle cx="89" cy="86" r="9.5" fill="#f1c27d" />
+                <path d="M80 84 Q89 71 98 84" fill="#1c1917" />
+                <circle cx="98" cy="85" r="3" fill="#fef9c3" />
+                <circle cx="89" cy="82" r="1.5" fill="#dc2626" />
+                <path d="M97 112 L110 104" stroke="#f1c27d" strokeWidth="3.2" strokeLinecap="round" />
               </g>
 
               {/* Right Guest 1: Sister / Friend in Magenta Silk Saree */}
               <g className="anim-guest-1">
-                <path d="M322 104 L344 104 L349 182 L317 182 Z" fill="#9333ea" stroke="#fbbf24" strokeWidth="1.2" />
-                <path d="M343 105 L321 146" stroke="#facc15" strokeWidth="3" />
-                <circle cx="333" cy="86" r="9.5" fill="#f5cba7" />
-                <path d="M324 84 Q333 71 342 84" fill="#1c1917" />
-                <circle cx="324" cy="85" r="3" fill="#fef9c3" />
-                <circle cx="333" cy="82" r="1.5" fill="#dc2626" />
-                <path d="M325 112 L312 104" stroke="#f5cba7" strokeWidth="3.2" strokeLinecap="round" />
+                <path d="M318 104 L340 104 L345 182 L313 182 Z" fill="#9333ea" stroke="#fbbf24" strokeWidth="1.2" />
+                <path d="M339 105 L317 146" stroke="#facc15" strokeWidth="3" />
+                <circle cx="329" cy="86" r="9.5" fill="#f5cba7" />
+                <path d="M320 84 Q329 71 338 84" fill="#1c1917" />
+                <circle cx="320" cy="85" r="3" fill="#fef9c3" />
+                <circle cx="329" cy="82" r="1.5" fill="#dc2626" />
+                <path d="M321 112 L308 104" stroke="#f5cba7" strokeWidth="3.2" strokeLinecap="round" />
               </g>
 
               {/* Right Guest 2: Wedding Purohit (Priest) */}
               <g className="anim-guest-3">
-                <path d="M362 135 L384 135 L386 182 L360 182 Z" fill="#fffbeb" stroke="#f59e0b" strokeWidth="1" />
-                <path d="M361 102 Q373 97 385 102 L387 137 L359 137 Z" fill="#e5b887" />
-                <path d="M383 102 L363 134" stroke="#f97316" strokeWidth="4.5" strokeLinecap="round" />
-                <circle cx="373" cy="83" r="10" fill="#e5b887" />
-                <path d="M365 78 Q373 70 381 78" fill="#44403c" />
-                <line x1="372" y1="78" x2="372" y2="82" stroke="#dc2626" strokeWidth="1.4" />
-                <path d="M363 108 L350 96" stroke="#e5b887" strokeWidth="3.5" strokeLinecap="round" />
+                <path d="M356 135 L378 135 L380 182 L354 182 Z" fill="#fffbeb" stroke="#f59e0b" strokeWidth="1" />
+                <path d="M355 102 Q367 97 379 102 L381 137 L353 137 Z" fill="#e5b887" />
+                <path d="M377 102 L357 134" stroke="#f97316" strokeWidth="4.5" strokeLinecap="round" />
+                <circle cx="367" cy="83" r="10" fill="#e5b887" />
+                <path d="M359 78 Q367 70 375 78" fill="#44403c" />
+                <line x1="366" y1="78" x2="366" y2="82" stroke="#dc2626" strokeWidth="1.4" />
+                <path d="M357 108 L344 96" stroke="#e5b887" strokeWidth="3.5" strokeLinecap="round" />
               </g>
 
               {/* Showering Flower Petals & Golden Talambralu Rice */}
@@ -334,7 +420,6 @@ export default function Storefront() {
                 <circle cx="150" cy="66" r="2.2" fill="#fef08a" />
                 <circle cx="154" cy="71" r="1.4" fill="#292524" />
                 <path d="M152 76 Q155 78 158 76" stroke="#7c2d12" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-                {/* Lifting Arm */}
                 <path className="anim-groom-arm" d="M162 102 L188 94" stroke="#f1c27d" strokeWidth="5" strokeLinecap="round" />
               </g>
 
@@ -350,18 +435,17 @@ export default function Storefront() {
                 <circle cx="263" cy="66" r="2.2" fill="#facc15" />
                 <circle cx="263" cy="73" r="1.4" fill="#292524" />
                 <path d="M259 78 Q262 80 265 78" stroke="#881337" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-                {/* Lifting Arm */}
                 <path className="anim-bride-arm" d="M256 104 L230 96" stroke="#f5cba7" strokeWidth="4.5" strokeLinecap="round" />
               </g>
 
-              {/* GROOM'S POOLA DANDA (Starts in Groom's hands x=166..194, arcs onto Bride's shoulders x=262..290) */}
+              {/* GROOM'S POOLA DANDA */}
               <g className="anim-danda-groom">
                 <path d="M166 92 Q180 128 194 92" fill="none" stroke="#facc15" strokeWidth="6" strokeLinecap="round" />
                 <path d="M166 92 Q180 128 194 92" fill="none" stroke="#f43f5e" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
                 <circle cx="180" cy="111" r="4.5" fill="#e11d48" stroke="#fef08a" strokeWidth="1.2" />
               </g>
 
-              {/* BRIDE'S POOLA DANDA (Starts in Bride's hands x=224..252, arcs onto Groom's shoulders x=128..156) */}
+              {/* BRIDE'S POOLA DANDA */}
               <g className="anim-danda-bride">
                 <path d="M224 94 Q238 130 252 94" fill="none" stroke="#fef9c3" strokeWidth="6" strokeLinecap="round" />
                 <path d="M224 94 Q238 130 252 94" fill="none" stroke="#f97316" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
@@ -375,8 +459,8 @@ export default function Storefront() {
         </div>
       </section>
 
-      {/* Signature Floral Collections Section (Scrolls Naturally) */}
-      <section className="mb-8">
+      {/* #1. Signature Floral Collections with Gold Zari Metallic Shimmer */}
+      <section className="mb-5">
         <div className="flex items-center gap-2 mb-3">
           <Sparkles className="w-4 h-4 text-rose-800" />
           <h2 className="text-sm font-bold uppercase tracking-wider text-rose-950">
@@ -388,7 +472,7 @@ export default function Storefront() {
             <button
               key={col.title}
               onClick={() => selectCategoryByName(col.keyword)}
-              className={`text-left p-5 rounded-2xl border-2 bg-gradient-to-br ${col.cardStyle} shadow-sm hover:shadow-md hover:-translate-y-0.5 transition duration-200`}
+              className={`zari-shimmer text-left p-5 rounded-2xl border-2 bg-gradient-to-br ${col.cardStyle} shadow-sm hover:shadow-md hover:-translate-y-0.5 transition duration-200`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-lg font-serif font-bold text-rose-950">{col.title}</span>
@@ -405,51 +489,82 @@ export default function Storefront() {
         </div>
       </section>
 
-      {/* Compact Sticky Filter Bar (Categories, Type & Colour) */}
-      <div className="sticky top-[116px] z-30 bg-amber-50/95 backdrop-blur-md border border-amber-400 rounded-2xl p-3.5 shadow-sm mb-8 space-y-2.5">
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => handleCategoryChange('ALL')}
-            className={`px-3.5 py-1.5 rounded-full text-xs md:text-sm font-medium transition ${
-              selectedCategory === 'ALL'
-                ? 'bg-rose-900 text-white shadow-sm'
-                : 'bg-white border border-amber-400 text-stone-800 hover:bg-amber-100'
-            }`}
-          >
-            All Collections
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => handleCategoryChange(cat.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs md:text-sm font-medium transition ${
-                selectedCategory === cat.id
-                  ? 'bg-rose-900 text-white shadow-sm'
-                  : 'bg-white border border-amber-400 text-stone-800 hover:bg-amber-100'
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
+      {/* #5. Traditional Kolam / Muggu Lotus Divider */}
+      <div aria-hidden="true" className="flex items-center justify-center gap-3 my-6">
+        <div className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent via-amber-500 to-rose-700" />
+        <svg viewBox="0 0 80 32" className="w-16 h-7 anim-kolam-lotus shrink-0">
+          <path d="M40 4 C34 12, 34 20, 40 26 C46 20, 46 12, 40 4 Z" fill="#e11d48" stroke="#f59e0b" strokeWidth="1.2" />
+          <path d="M40 26 C30 22, 24 14, 26 9 C32 12, 37 18, 40 26 Z" fill="#fb7185" stroke="#f59e0b" strokeWidth="1" />
+          <path d="M40 26 C50 22, 56 14, 54 9 C48 12, 43 18, 40 26 Z" fill="#fb7185" stroke="#f59e0b" strokeWidth="1" />
+          <circle cx="14" cy="16" r="2.5" fill="#d97706" />
+          <circle cx="66" cy="16" r="2.5" fill="#d97706" />
+          <path d="M22 28 Q40 31 58 28" stroke="#15803d" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        </svg>
+        <div className="h-[1.5px] flex-1 bg-gradient-to-l from-transparent via-amber-500 to-rose-700" />
+      </div>
 
-        {(availableTypes.length > 0 || availableColors.length > 0) && (
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-amber-300/70">
-            {availableTypes.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-rose-950 mr-1">
-                  Type:
-                </span>
+      {/* FULL-SCREEN SIDE-BY-SIDE LAYOUT: Left Sidebar (Category / Type / Colour Filters Only) + Wide Product Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT SIDEBAR: Category, Type & Colour Filters Only */}
+        <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-[116px] lg:max-h-[calc(100vh-135px)] lg:overflow-y-auto space-y-5 bg-amber-50/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 shadow-md">
+          <div>
+            <div className="flex items-center gap-1.5 mb-2.5">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-rose-900" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950">
+                Categories
+              </h3>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <button
+                onClick={() => handleCategoryChange('ALL')}
+                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
+                  selectedCategory === 'ALL'
+                    ? 'bg-rose-900 text-white shadow-sm'
+                    : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+                }`}
+              >
+                <span>All Collections</span>
+                <span className="text-[11px] opacity-80">{products.length}</span>
+              </button>
+
+              {categories.map((cat) => {
+                const count = products.filter((p) => p.category_id === cat.id).length;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => handleCategoryChange(cat.id)}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
+                      selectedCategory === cat.id
+                        ? 'bg-rose-900 text-white shadow-sm'
+                        : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+                    }`}
+                  >
+                    <span className="truncate pr-2">{cat.name}</span>
+                    <span className="text-[11px] opacity-80 shrink-0">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {availableTypes.length > 0 && (
+            <div className="pt-4 border-t border-amber-300/80">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
+                Filter by Type
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   onClick={() => {
                     setSelectedType('ALL');
                     setSelectedColor('ALL');
                   }}
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                    selectedType === 'ALL' ? 'bg-rose-900 text-white' : 'bg-white border border-amber-300 text-stone-800'
+                    selectedType === 'ALL'
+                      ? 'bg-rose-900 text-white'
+                      : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
                   }`}
                 >
-                  All
+                  All Types
                 </button>
                 {availableTypes.map((type) => (
                   <button
@@ -459,27 +574,33 @@ export default function Storefront() {
                       setSelectedColor('ALL');
                     }}
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                      selectedType === type.id ? 'bg-rose-900 text-white' : 'bg-white border border-amber-300 text-stone-800'
+                      selectedType === type.id
+                        ? 'bg-rose-900 text-white'
+                        : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
                     }`}
                   >
                     {type.name}
                   </button>
                 ))}
               </div>
-            )}
+            </div>
+          )}
 
-            {availableColors.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-rose-950 mr-1">
-                  Colour:
-                </span>
+          {availableColors.length > 0 && (
+            <div className="pt-4 border-t border-amber-300/80">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
+                Filter by Colour
+              </h3>
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   onClick={() => setSelectedColor('ALL')}
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                    selectedColor === 'ALL' ? 'bg-rose-900 text-white' : 'bg-white border border-amber-300 text-stone-800'
+                    selectedColor === 'ALL'
+                      ? 'bg-rose-900 text-white'
+                      : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
                   }`}
                 >
-                  All
+                  All Colours
                 </button>
                 {availableColors.map((colorName) => (
                   <button
@@ -488,85 +609,110 @@ export default function Storefront() {
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
                       selectedColor.toLowerCase() === colorName.toLowerCase()
                         ? 'bg-rose-900 text-white'
-                        : 'bg-white border border-amber-300 text-stone-800'
+                        : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
                     }`}
                   >
                     {colorName}
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+        </aside>
+
+        {/* RIGHT WIDE AREA: Full-Width Product Photo Grid with #4 Stagger Reveal */}
+        <section className="lg:col-span-9 xl:col-span-10">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4 bg-white/90 px-4 py-2.5 rounded-xl border border-amber-300">
+            <div className="text-sm font-bold text-rose-950">
+              {selectedCategory === 'ALL'
+                ? 'Showing All Floral Designs'
+                : categories.find((c) => c.id === selectedCategory)?.name || 'Selected Collection'}
+              <span className="ml-2 text-xs font-normal text-stone-600">
+                ({filteredProducts.length} {filteredProducts.length === 1 ? 'item' : 'items'})
+              </span>
+            </div>
+            {(selectedCategory !== 'ALL' || selectedType !== 'ALL' || selectedColor !== 'ALL') && (
+              <button
+                onClick={() => handleCategoryChange('ALL')}
+                className="text-xs font-semibold text-rose-900 underline hover:text-rose-700"
+              >
+                Reset Filters
+              </button>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Product Grid */}
-      {filteredProducts.length === 0 ? (
-        <div className="bg-white/95 rounded-2xl border border-amber-300 p-12 text-center">
-          <p className="text-stone-700 font-medium">No items found in this selection yet.</p>
-          <button
-            onClick={() => handleCategoryChange('ALL')}
-            className="mt-3 text-sm text-rose-900 font-semibold underline"
-          >
-            View all collections
-          </button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredProducts.map((product) => (
-            <div
-              key={product.id}
-              className="bg-white/95 rounded-2xl border border-amber-300 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
-            >
-              <div
-                onClick={() => setPreviewProduct(product)}
-                className="relative group cursor-zoom-in overflow-hidden"
+          {filteredProducts.length === 0 ? (
+            <div className="bg-white/95 rounded-2xl border border-amber-300 p-12 text-center">
+              <p className="text-stone-700 font-medium">No items found in this selection yet.</p>
+              <button
+                onClick={() => handleCategoryChange('ALL')}
+                className="mt-3 text-sm text-rose-900 font-semibold underline"
               >
-                <img
-                  src={product.photo_url}
-                  alt={product.name}
-                  className="w-full h-64 object-cover group-hover:scale-105 transition duration-300"
-                />
-                <span className="absolute bottom-2.5 right-2.5 bg-black/60 text-white text-xs px-2.5 py-1 rounded-full flex items-center gap-1 opacity-90 group-hover:opacity-100">
-                  <ZoomIn className="w-3.5 h-3.5" /> View
-                </span>
-              </div>
-
-              <div className="p-4 flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {product.categories?.name && (
-                      <span className="text-[11px] bg-rose-50 text-rose-900 border border-rose-200 px-2 py-0.5 rounded font-medium">
-                        {product.categories.name}
-                      </span>
-                    )}
-                    {product.product_types?.name && (
-                      <span className="text-[11px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-medium">
-                        {product.product_types.name}
-                      </span>
-                    )}
-                    {product.color && (
-                      <span className="text-[11px] bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded font-medium">
-                        {product.color}
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="text-lg font-semibold mt-2 text-stone-900">{product.name}</h2>
-                </div>
-                <div className="mt-4 flex items-center justify-between pt-3 border-t border-stone-100">
-                  <span className="text-xl font-bold text-rose-900">₹{product.price}</span>
-                  <button
-                    onClick={() => addToCart(product)}
-                    className="bg-rose-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-rose-950"
-                  >
-                    Add to Cart
-                  </button>
-                </div>
-              </div>
+                View all collections
+              </button>
             </div>
-          ))}
-        </div>
-      )}
+          ) : (
+            <div
+              key={`${selectedCategory}-${selectedType}-${selectedColor}`}
+              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5"
+            >
+              {filteredProducts.map((product, index) => (
+                <div
+                  key={product.id}
+                  style={{ animationDelay: `${Math.min(index * 45, 360)}ms` }}
+                  className="anim-card-reveal bg-white/95 rounded-2xl border border-amber-300 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
+                >
+                  <div
+                    onClick={() => setPreviewProduct(product)}
+                    className="relative group cursor-zoom-in overflow-hidden"
+                  >
+                    <img
+                      src={product.photo_url}
+                      alt={product.name}
+                      className="w-full h-64 object-cover group-hover:scale-105 transition duration-300"
+                    />
+                    <span className="absolute bottom-2.5 right-2.5 bg-black/60 text-white text-xs px-2.5 py-1 rounded-full flex items-center gap-1 opacity-90 group-hover:opacity-100">
+                      <ZoomIn className="w-3.5 h-3.5" /> View
+                    </span>
+                  </div>
+
+                  <div className="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {product.categories?.name && (
+                          <span className="text-[11px] bg-rose-50 text-rose-900 border border-rose-200 px-2 py-0.5 rounded font-medium">
+                            {product.categories.name}
+                          </span>
+                        )}
+                        {product.product_types?.name && (
+                          <span className="text-[11px] bg-amber-100 text-amber-900 px-2 py-0.5 rounded font-medium">
+                            {product.product_types.name}
+                          </span>
+                        )}
+                        {product.color && (
+                          <span className="text-[11px] bg-emerald-50 text-emerald-900 border border-emerald-200 px-2 py-0.5 rounded font-medium">
+                            {product.color}
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="text-lg font-semibold mt-2 text-stone-900">{product.name}</h2>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between pt-3 border-t border-stone-100">
+                      <span className="text-xl font-bold text-rose-900">₹{product.price}</span>
+                      <button
+                        onClick={() => addToCart(product)}
+                        className="zari-shimmer bg-rose-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-rose-950"
+                      >
+                        Add to Cart
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Full-Screen Image Lightbox Popup */}
       {previewProduct && (
@@ -604,7 +750,7 @@ export default function Storefront() {
                 <span className="text-xl font-extrabold text-rose-900">₹{previewProduct.price}</span>
                 <button
                   onClick={() => addToCart(previewProduct)}
-                  className="bg-rose-900 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-rose-950"
+                  className="zari-shimmer bg-rose-900 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-rose-950"
                 >
                   Add to Cart
                 </button>
@@ -621,18 +767,42 @@ export default function Storefront() {
             <div>
               <div className="flex items-center justify-between border-b pb-4">
                 <h3 className="text-xl font-bold text-rose-950">Your Cart</h3>
-                <button onClick={() => setIsCartOpen(false)}>
+                <button
+                  onClick={() => {
+                    setIsCartOpen(false);
+                    setOrderSuccess(false);
+                  }}
+                >
                   <X className="w-6 h-6" />
                 </button>
               </div>
 
               {orderSuccess ? (
-                <div className="py-12 text-center space-y-3">
+                <div className="py-12 text-center space-y-4">
                   <CheckCircle2 className="w-12 h-12 text-green-600 mx-auto" />
-                  <h4 className="text-lg font-bold">Order Placed Successfully!</h4>
+                  <h4 className="text-lg font-bold text-rose-950">Order Placed Successfully!</h4>
                   <p className="text-sm text-stone-600">
-                    We will contact you shortly to confirm your order.
+                    Your order has been recorded. Please send the pre-filled WhatsApp message to notify the shop directly.
                   </p>
+                  {lastOrderWaUrl && (
+                    <a
+                      href={lastOrderWaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 px-4 rounded-xl font-bold text-sm shadow transition"
+                    >
+                      <Share2 className="w-4 h-4" /> Send Order Notification on WhatsApp
+                    </a>
+                  )}
+                  <button
+                    onClick={() => {
+                      setOrderSuccess(false);
+                      setIsCartOpen(false);
+                    }}
+                    className="text-xs text-stone-500 underline block mx-auto pt-2"
+                  >
+                    Continue Browsing
+                  </button>
                 </div>
               ) : cart.length === 0 ? (
                 <p className="py-12 text-center text-stone-500">Your cart is empty.</p>
@@ -710,9 +880,10 @@ export default function Storefront() {
                     />
                     <button
                       type="submit"
-                      className="w-full bg-rose-900 text-white py-3 rounded-lg font-semibold hover:bg-rose-950"
+                      disabled={submitting}
+                      className="zari-shimmer w-full bg-rose-900 text-white py-3 rounded-lg font-semibold hover:bg-rose-950"
                     >
-                      Confirm Order (₹{totalAmount})
+                      {submitting ? 'Placing Order...' : `Confirm Order (₹${totalAmount})`}
                     </button>
                   </form>
                 </>

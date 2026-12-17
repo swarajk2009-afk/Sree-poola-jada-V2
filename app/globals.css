@@ -21,26 +21,98 @@
 }
 
 @layer utilities {
+  /* 1. Gold Zari Metallic Shimmer on Cards & Buttons */
+  .zari-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .zari-shimmer::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -130%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(
+      115deg,
+      transparent 0%,
+      rgba(254, 243, 199, 0.45) 50%,
+      transparent 100%
+    );
+    transform: skewX(-20deg);
+    transition: left 0.65s ease;
+    pointer-events: none;
+  }
+
+  .zari-shimmer:hover::after {
+    left: 150%;
+  }
+
+  /* 2. Sacred Brass Deepam (Oil Lamp) Flame & Halo */
+  @keyframes diyaFlameFlicker {
+    0%, 100% { transform: scaleY(1) scaleX(1) rotate(-1deg); opacity: 0.95; }
+    35% { transform: scaleY(1.14) scaleX(0.9) rotate(2.5deg); opacity: 1; }
+    70% { transform: scaleY(0.93) scaleX(1.06) rotate(-2deg); opacity: 0.88; }
+  }
+
+  @keyframes diyaHaloPulse {
+    0%, 100% { transform: scale(0.92); opacity: 0.32; }
+    50% { transform: scale(1.18); opacity: 0.68; }
+  }
+
+  .anim-diya-flame {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: diyaFlameFlicker 1.7s ease-in-out infinite;
+  }
+
+  .anim-diya-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: diyaHaloPulse 2.3s ease-in-out infinite;
+  }
+
+  /* 3. Floating Cart Pulse When Item is Added */
+  @keyframes cartCelebrate {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75); }
+    40% { transform: scale(1.12); box-shadow: 0 0 0 12px rgba(251, 191, 36, 0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); }
+  }
+
+  .anim-cart-pulse {
+    animation: cartCelebrate 0.6s ease-out;
+  }
+
+  /* 4. Smooth Product Card Stagger Reveal */
+  @keyframes cardFadeRise {
+    0% { opacity: 0; transform: translateY(14px) scale(0.98); }
+    100% { opacity: 1; transform: translateY(0px) scale(1); }
+  }
+
+  .anim-card-reveal {
+    animation: cardFadeRise 0.35s ease-out both;
+  }
+
+  /* 5. Traditional Kolam / Muggu Lotus Bloom */
+  @keyframes kolamBloom {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.08); opacity: 1; }
+  }
+
+  .anim-kolam-lotus {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: kolamBloom 3.8s ease-in-out infinite;
+  }
+
   /* Falling Real Jasmine Flowers (Mallepuvvu) All Over the Screen */
   @keyframes jasmineFall {
-    0% {
-      transform: translate3d(0, -40px, 0) rotate(0deg);
-      opacity: 0;
-    }
-    10% {
-      opacity: 0.92;
-    }
-    50% {
-      transform: translate3d(22px, 50vh, 0) rotate(180deg);
-      opacity: 0.85;
-    }
-    90% {
-      opacity: 0.75;
-    }
-    100% {
-      transform: translate3d(-18px, 105vh, 0) rotate(360deg);
-      opacity: 0;
-    }
+    0% { transform: translate3d(0, -40px, 0) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.92; }
+    50% { transform: translate3d(22px, 50vh, 0) rotate(180deg); opacity: 0.85; }
+    90% { opacity: 0.75; }
+    100% { transform: translate3d(-18px, 105vh, 0) rotate(360deg); opacity: 0; }
   }
 
   .anim-jasmine-1 { animation: jasmineFall 12s linear infinite; }
@@ -76,116 +148,54 @@
   .anim-petal-3 { animation: petalShower 3.7s ease-in infinite 1.6s; }
   .anim-petal-4 { animation: petalShower 4.3s ease-in infinite 2.4s; }
 
-  /* 1. Groom steps forward & bows slightly during 0% - 48% */
+  /* Bride & Groom Poola Dandalu Exchange */
   @keyframes groomStep {
     0%, 52%, 100% { transform: translate(0px, 0px); }
     18%, 36% { transform: translate(22px, -2px); }
   }
 
-  /* Groom's arm lifts high to place garland over Bride's head */
   @keyframes groomArmLift {
     0%, 50%, 100% { transform: rotate(0deg); }
     18%, 34% { transform: rotate(-28deg); }
   }
 
-  /* Groom's Poola Danda arcs up over Bride's head and settles on her shoulders */
   @keyframes groomGarlandArc {
-    0%, 6% {
-      transform: translate(0px, 0px) scale(0.95);
-      opacity: 1;
-    }
-    20% {
-      transform: translate(56px, -36px) scale(1.08);
-      opacity: 1;
-    }
-    34%, 46% {
-      transform: translate(96px, 2px) scale(1);
-      opacity: 1;
-    }
-    52%, 88% {
-      transform: translate(96px, 2px) scale(1);
-      opacity: 0;
-    }
-    92% {
-      transform: translate(0px, 0px) scale(0.95);
-      opacity: 0;
-    }
-    100% {
-      transform: translate(0px, 0px) scale(0.95);
-      opacity: 1;
-    }
+    0%, 6% { transform: translate(0px, 0px) scale(0.95); opacity: 1; }
+    20% { transform: translate(56px, -36px) scale(1.08); opacity: 1; }
+    34%, 46% { transform: translate(96px, 2px) scale(1); opacity: 1; }
+    52%, 88% { transform: translate(96px, 2px) scale(1); opacity: 0; }
+    92% { transform: translate(0px, 0px) scale(0.95); opacity: 0; }
+    100% { transform: translate(0px, 0px) scale(0.95); opacity: 1; }
   }
 
-  /* 2. Bride steps forward & bows slightly during 50% - 98% */
   @keyframes brideStep {
     0%, 48%, 100% { transform: translate(0px, 0px); }
     68%, 86% { transform: translate(-22px, -2px); }
   }
 
-  /* Bride's arm lifts high to place garland over Groom's head */
   @keyframes brideArmLift {
     0%, 48%, 100% { transform: rotate(0deg); }
     68%, 84% { transform: rotate(28deg); }
   }
 
-  /* Bride's Poola Danda arcs up over Groom's head and settles on his shoulders */
   @keyframes brideGarlandArc {
-    0%, 54% {
-      transform: translate(0px, 0px) scale(0.95);
-      opacity: 1;
-    }
-    70% {
-      transform: translate(-56px, -36px) scale(1.08);
-      opacity: 1;
-    }
-    84%, 95% {
-      transform: translate(-96px, 2px) scale(1);
-      opacity: 1;
-    }
-    99% {
-      transform: translate(-96px, 2px) scale(1);
-      opacity: 0;
-    }
+    0%, 54% { transform: translate(0px, 0px) scale(0.95); opacity: 1; }
+    70% { transform: translate(-56px, -36px) scale(1.08); opacity: 1; }
+    84%, 95% { transform: translate(-96px, 2px) scale(1); opacity: 1; }
+    99% { transform: translate(-96px, 2px) scale(1); opacity: 0; }
   }
 
-  /* Surrounding Wedding Guests & Priest Joyful Blessing Motion */
   @keyframes guestCheer {
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-2.5px); }
   }
 
-  .anim-groom {
-    transform-box: view-box;
-    animation: groomStep 6.4s ease-in-out infinite;
-  }
-
-  .anim-groom-arm {
-    transform-box: fill-box;
-    transform-origin: 0% 50%;
-    animation: groomArmLift 6.4s ease-in-out infinite;
-  }
-
-  .anim-danda-groom {
-    transform-box: view-box;
-    animation: groomGarlandArc 6.4s ease-in-out infinite;
-  }
-
-  .anim-bride {
-    transform-box: view-box;
-    animation: brideStep 6.4s ease-in-out infinite;
-  }
-
-  .anim-bride-arm {
-    transform-box: fill-box;
-    transform-origin: 100% 50%;
-    animation: brideArmLift 6.4s ease-in-out infinite;
-  }
-
-  .anim-danda-bride {
-    transform-box: view-box;
-    animation: brideGarlandArc 6.4s ease-in-out infinite;
-  }
-
+  .anim-groom { transform-box: view-box; animation: groomStep 6.4s ease-in-out infinite; }
+  .anim-groom-arm { transform-box: fill-box; transform-origin: 0% 50%; animation: groomArmLift 6.4s ease-in-out infinite; }
+  .anim-danda-groom { transform-box: view-box; animation: groomGarlandArc 6.4s ease-in-out infinite; }
+  .anim-bride { transform-box: view-box; animation: brideStep 6.4s ease-in-out infinite; }
+  .anim-bride-arm { transform-box: fill-box; transform-origin: 100% 50%; animation: brideArmLift 6.4s ease-in-out infinite; }
+  .anim-danda-bride { transform-box: view-box; animation: brideGarlandArc 6.4s ease-in-out infinite; }
   .anim-guest-1 { animation: guestCheer 2.4s ease-in-out infinite; }
   .anim-guest-2 { animation: guestCheer 2.7s ease-in-out infinite 0.6s; }
   .anim-guest-3 { animation: guestCheer 2.5s ease-in-out infinite 1.2s; }
