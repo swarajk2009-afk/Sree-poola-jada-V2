@@ -101,7 +101,6 @@ const createEmptyProductDraft = (defaultCategoryId = ''): BulkProductDraft => ({
   imageError: '',
 });
 
-// Reusable Multi-Select Colour Dropdown with Live Sample Colour Swatches
 function ColourMultiSelect({
   selectedColours,
   onChange,
@@ -273,11 +272,15 @@ export default function AdminDashboard() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  // Store & Catalog Data
+  // Store, Location & Social Media Settings
   const [siteSettings, setSiteSettings] = useState<any>(null);
   const [storeAddress, setStoreAddress] = useState('');
   const [storePhone, setStorePhone] = useState('');
   const [mapUrl, setMapUrl] = useState('');
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [facebookUrl, setFacebookUrl] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [whatsappUrl, setWhatsappUrl] = useState('');
 
   const [categories, setCategories] = useState<any[]>([]);
   const [types, setTypes] = useState<any[]>([]);
@@ -380,6 +383,10 @@ export default function AdminDashboard() {
       setStoreAddress(settings.store_address || '');
       setStorePhone(settings.store_phone || '');
       setMapUrl(settings.map_url || '');
+      setInstagramUrl(settings.instagram_url || '');
+      setFacebookUrl(settings.facebook_url || '');
+      setYoutubeUrl(settings.youtube_url || '');
+      setWhatsappUrl(settings.whatsapp_url || '');
     }
     if (cats) setCategories(cats);
     if (pts) setTypes(pts);
@@ -479,15 +486,19 @@ export default function AdminDashboard() {
         store_address: storeAddress.trim(),
         store_phone: storePhone.trim(),
         map_url: mapUrl.trim(),
+        instagram_url: instagramUrl.trim(),
+        facebook_url: facebookUrl.trim(),
+        youtube_url: youtubeUrl.trim(),
+        whatsapp_url: whatsappUrl.trim(),
       })
       .eq('id', 1);
 
     setLoading(false);
     if (error) {
-      alert('Error saving shop contact & location: ' + error.message);
+      alert('Error saving shop contact, location & social links: ' + error.message);
     } else {
       await fetchAdminData();
-      alert('Shop address, phone number & Google Maps location updated in header!');
+      alert('Shop address, phone, Google Maps & social media links updated in header!');
     }
   };
 
@@ -1445,7 +1456,7 @@ export default function AdminDashboard() {
           )}
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-rose-950">Admin Control Panel</h1>
-            <p className="text-xs text-stone-500">Manage catalog, categories, filter types, orders &amp; invoices</p>
+            <p className="text-xs text-stone-500">Manage catalog, social links, categories, orders &amp; invoices</p>
           </div>
         </div>
         <button
@@ -1459,16 +1470,16 @@ export default function AdminDashboard() {
         </button>
       </div>
 
-      {/* Store Address, Phone Number & Google Maps Location */}
+      {/* Store Address, Phone, Google Maps & Social Media Links (Header) */}
       <section className="bg-white p-6 rounded-2xl border border-amber-300 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b pb-3">
           <div>
             <h2 className="font-bold text-lg text-rose-950 flex items-center gap-2">
               <MapPin className="w-5 h-5 text-rose-800" />
-              Shop Address, Phone &amp; Location Map (Header)
+              Shop Address, Location &amp; Social Media Links (Header)
             </h2>
             <p className="text-xs text-stone-500">
-              This address, phone number, and Google Maps link appear in the customer website header and on invoices.
+              Address, phone, Google Maps, Instagram, Facebook, YouTube &amp; WhatsApp icons appear in the website header.
             </p>
           </div>
           {(storeAddress || mapUrl) && (
@@ -1486,51 +1497,148 @@ export default function AdminDashboard() {
           )}
         </div>
 
-        <form onSubmit={handleSaveStoreLocation} className="grid md:grid-cols-12 gap-3 items-end">
-          <div className="md:col-span-4">
-            <label className="block text-xs font-semibold text-stone-600 mb-1">
-              Shop Address
-            </label>
-            <input
-              placeholder="e.g. Balaji Layout, Gajularamaram, Hyderabad"
-              value={storeAddress}
-              onChange={(e) => setStoreAddress(e.target.value)}
-              className="w-full border p-2.5 rounded-lg text-sm"
-              required
-            />
+        <form onSubmit={handleSaveStoreLocation} className="space-y-4">
+          <div className="grid md:grid-cols-12 gap-3">
+            <div className="md:col-span-5">
+              <label className="block text-xs font-semibold text-stone-600 mb-1">
+                Shop Address *
+              </label>
+              <input
+                placeholder="e.g. Balaji Layout, Gajularamaram, Hyderabad"
+                value={storeAddress}
+                onChange={(e) => setStoreAddress(e.target.value)}
+                className="w-full border p-2.5 rounded-lg text-sm"
+                required
+              />
+            </div>
+
+            <div className="md:col-span-3">
+              <label className="block text-xs font-semibold text-stone-600 mb-1">
+                Shop Phone Number
+              </label>
+              <input
+                placeholder="e.g. +91 98765 43210"
+                value={storePhone}
+                onChange={(e) => setStorePhone(e.target.value)}
+                className="w-full border p-2.5 rounded-lg text-sm"
+              />
+            </div>
+
+            <div className="md:col-span-4">
+              <label className="block text-xs font-semibold text-stone-600 mb-1">
+                Google Maps Link (Optional)
+              </label>
+              <input
+                placeholder="https://maps.app.goo.gl/..."
+                value={mapUrl}
+                onChange={(e) => setMapUrl(e.target.value)}
+                className="w-full border p-2.5 rounded-lg text-sm"
+              />
+            </div>
           </div>
 
-          <div className="md:col-span-3">
-            <label className="block text-xs font-semibold text-stone-600 mb-1">
-              Shop Phone Number
-            </label>
-            <input
-              placeholder="e.g. +91 98765 43210"
-              value={storePhone}
-              onChange={(e) => setStorePhone(e.target.value)}
-              className="w-full border p-2.5 rounded-lg text-sm"
-            />
+          {/* Social Media URL Inputs */}
+          <div className="pt-3 border-t border-amber-200/80 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-stone-700">Instagram URL</label>
+                {instagramUrl.trim() && (
+                  <a
+                    href={instagramUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-semibold text-pink-700 hover:underline"
+                  >
+                    Open ↗
+                  </a>
+                )}
+              </div>
+              <input
+                type="url"
+                placeholder="https://instagram.com/sreepoolajada"
+                value={instagramUrl}
+                onChange={(e) => setInstagramUrl(e.target.value)}
+                className="w-full border p-2.5 rounded-lg text-sm"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-stone-700">Facebook URL</label>
+                {facebookUrl.trim() && (
+                  <a
+                    href={facebookUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-semibold text-blue-700 hover:underline"
+                  >
+                    Open ↗
+                  </a>
+                )}
+              </div>
+              <input
+                type="url"
+                placeholder="https://facebook.com/sreepoolajada"
+                value={facebookUrl}
+                onChange={(e) => setFacebookUrl(e.target.value)}
+                className="w-full border p-2.5 rounded-lg text-sm"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-stone-700">YouTube URL</label>
+                {youtubeUrl.trim() && (
+                  <a
+                    href={youtubeUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-semibold text-red-700 hover:underline"
+                  >
+                    Open ↗
+                  </a>
+                )}
+              </div>
+              <input
+                type="url"
+                placeholder="https://youtube.com/@sreepoolajada"
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                className="w-full border p-2.5 rounded-lg text-sm"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-semibold text-stone-700">WhatsApp Link</label>
+                {whatsappUrl.trim() && (
+                  <a
+                    href={whatsappUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-semibold text-emerald-700 hover:underline"
+                  >
+                    Open ↗
+                  </a>
+                )}
+              </div>
+              <input
+                type="url"
+                placeholder="https://wa.me/919876543210"
+                value={whatsappUrl}
+                onChange={(e) => setWhatsappUrl(e.target.value)}
+                className="w-full border p-2.5 rounded-lg text-sm"
+              />
+            </div>
           </div>
 
-          <div className="md:col-span-3">
-            <label className="block text-xs font-semibold text-stone-600 mb-1">
-              Google Maps Link (Optional)
-            </label>
-            <input
-              placeholder="https://maps.app.goo.gl/..."
-              value={mapUrl}
-              onChange={(e) => setMapUrl(e.target.value)}
-              className="w-full border p-2.5 rounded-lg text-sm"
-            />
-          </div>
-
-          <div className="md:col-span-2">
+          <div className="flex justify-end">
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-rose-900 text-white py-2.5 px-4 rounded-lg text-sm font-semibold hover:bg-rose-950"
+              className="bg-rose-900 text-white py-2.5 px-6 rounded-lg text-sm font-semibold hover:bg-rose-950 transition"
             >
-              Save Header
+              {loading ? 'Saving...' : 'Save Header & Social Links'}
             </button>
           </div>
         </form>
@@ -1538,7 +1646,6 @@ export default function AdminDashboard() {
 
       {/* Brand Logo Uploader + Manage Categories (Add/Edit) + Manage Filter Types (Add/Edit) */}
       <div className="grid md:grid-cols-3 gap-6 items-start">
-        {/* 1. Brand Logo */}
         <form onSubmit={handleUpdateLogo} className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
           <h2 className="font-bold text-rose-900">1. Brand Logo (Round)</h2>
           {siteSettings?.logo_url && (
@@ -1983,7 +2090,7 @@ export default function AdminDashboard() {
 
               <div className="bg-white border border-amber-300 rounded-xl p-3.5">
                 <p className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
-                  List Under Signature Floral Collections &amp; Left Collection Filters:
+                  List Under Signature Floral Collections:
                 </p>
                 <div className="flex flex-wrap gap-6">
                   <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
@@ -2085,7 +2192,6 @@ export default function AdminDashboard() {
                 key={prod.id}
                 className="border border-stone-200 rounded-xl p-3.5 flex flex-col justify-between gap-3 bg-white hover:border-amber-300 transition"
               >
-                {/* Top Row: Thumbnail, Details & Edit/Delete */}
                 <div className="flex gap-3 items-start justify-between">
                   <div className="flex gap-3 min-w-0">
                     <img
@@ -2138,7 +2244,7 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                {/* Bottom Bar: Single-Line Compact Checkboxes on Item Card */}
+                {/* Single-Line Compact Checkboxes on Item Card */}
                 <div className="pt-2 border-t border-amber-200/80 bg-amber-50/60 -mx-3.5 -mb-3.5 px-2.5 py-2 rounded-b-xl">
                   <div className="flex items-center justify-between gap-1.5 flex-nowrap overflow-x-auto">
                     <label className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-950 cursor-pointer select-none whitespace-nowrap shrink-0">
