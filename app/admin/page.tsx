@@ -16,10 +16,256 @@ import {
   Download,
   FileSpreadsheet,
   Upload,
+  ChevronDown,
+  Check,
+  Copy,
+  Images,
 } from 'lucide-react';
 
 const MAX_IMAGE_SIZE_MB = 10;
 const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
+
+export interface ColourOption {
+  name: string;
+  hex: string;
+}
+
+export interface BulkProductDraft {
+  tempId: string;
+  category_id: string;
+  type_id: string;
+  colors: string[];
+  name: string;
+  price: string;
+  is_best_seller: boolean;
+  is_trending: boolean;
+  is_new_arrival: boolean;
+  file: File | null;
+  previewUrl: string;
+  imageError: string;
+}
+
+const FLORAL_COLOUR_OPTIONS: ColourOption[] = [
+  { name: 'Jasmine White', hex: '#FAF9F6' },
+  { name: 'Ivory Cream', hex: '#FFFDD0' },
+  { name: 'Bridal Red', hex: '#DC2626' },
+  { name: 'Royal Maroon', hex: '#800020' },
+  { name: 'Rani Pink', hex: '#E11D48' },
+  { name: 'Lotus Pink', hex: '#F472B6' },
+  { name: 'Pastel Pink', hex: '#FBCFE8' },
+  { name: 'Peachy Coral', hex: '#FB7185' },
+  { name: 'Marigold Yellow', hex: '#FACC15' },
+  { name: 'Turmeric Yellow', hex: '#EAB308' },
+  { name: 'Sunset Orange', hex: '#F97316' },
+  { name: 'Royal Gold', hex: '#D4AF37' },
+  { name: 'Champagne Gold', hex: '#F3E5AB' },
+  { name: 'Emerald Green', hex: '#059669' },
+  { name: 'Mango Leaf Green', hex: '#16A34A' },
+  { name: 'Parrot Green', hex: '#84CC16' },
+  { name: 'Lavender Purple', hex: '#A855F7' },
+  { name: 'Deep Violet', hex: '#6D28D9' },
+  { name: 'Sky Blue', hex: '#38BDF8' },
+  { name: 'Royal Blue', hex: '#1D4ED8' },
+  { name: 'Silver Pearl', hex: '#D1D5DB' },
+];
+
+const getColourHex = (colourName: string): string => {
+  const clean = colourName.trim().toLowerCase();
+  const match = FLORAL_COLOUR_OPTIONS.find((c) => c.name.toLowerCase() === clean);
+  if (match) return match.hex;
+  if (clean.includes('red')) return '#DC2626';
+  if (clean.includes('maroon')) return '#800020';
+  if (clean.includes('pink')) return '#F472B6';
+  if (clean.includes('yellow') || clean.includes('marigold')) return '#FACC15';
+  if (clean.includes('orange')) return '#F97316';
+  if (clean.includes('gold')) return '#D4AF37';
+  if (clean.includes('green')) return '#16A34A';
+  if (clean.includes('purple') || clean.includes('lavender') || clean.includes('violet')) return '#9333EA';
+  if (clean.includes('blue')) return '#2563EB';
+  if (clean.includes('white') || clean.includes('jasmine') || clean.includes('ivory')) return '#FAF9F6';
+  return '#E7E5E4';
+};
+
+const createEmptyProductDraft = (defaultCategoryId = ''): BulkProductDraft => ({
+  tempId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  category_id: defaultCategoryId,
+  type_id: '',
+  colors: [],
+  name: '',
+  price: '',
+  is_best_seller: false,
+  is_trending: false,
+  is_new_arrival: false,
+  file: null,
+  previewUrl: '',
+  imageError: '',
+});
+
+// Reusable Multi-Select Colour Dropdown with Live Sample Colour Swatches
+function ColourMultiSelect({
+  selectedColours,
+  onChange,
+}: {
+  selectedColours: string[];
+  onChange: (colours: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [customColour, setCustomColour] = useState('');
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const toggleColour = (name: string) => {
+    if (selectedColours.includes(name)) {
+      onChange(selectedColours.filter((c) => c !== name));
+    } else {
+      onChange([...selectedColours, name]);
+    }
+  };
+
+  const handleAddCustomColour = () => {
+    const trimmed = customColour.trim();
+    if (!trimmed) return;
+    if (!selectedColours.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+      onChange([...selectedColours, trimmed]);
+    }
+    setCustomColour('');
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="w-full min-h-[42px] border border-stone-300 bg-white px-3 py-2 rounded-lg text-sm flex items-center justify-between gap-2 text-left hover:border-amber-500 focus:outline-none focus:ring-2 focus:ring-rose-800/30"
+      >
+        <div className="flex flex-wrap items-center gap-1.5 flex-1">
+          {selectedColours.length === 0 ? (
+            <span className="text-stone-400">Select one or more colours...</span>
+          ) : (
+            selectedColours.map((col) => (
+              <span
+                key={col}
+                className="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 text-stone-900 px-2 py-0.5 rounded-full text-xs font-semibold"
+              >
+                <span
+                  className="w-3 h-3 rounded-full border border-stone-400 shrink-0"
+                  style={{ backgroundColor: getColourHex(col) }}
+                />
+                <span>{col}</span>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleColour(col);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.stopPropagation();
+                      toggleColour(col);
+                    }
+                  }}
+                  className="text-stone-500 hover:text-rose-800 ml-0.5 cursor-pointer"
+                >
+                  ×
+                </span>
+              </span>
+            ))
+          )}
+        </div>
+        <ChevronDown
+          className={`w-4 h-4 text-stone-500 shrink-0 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute z-40 mt-1.5 w-full bg-white border-2 border-amber-400 rounded-xl shadow-xl overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-2 bg-amber-50 border-b border-amber-200">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-950">
+              Select Colours ({selectedColours.length} selected)
+            </span>
+            {selectedColours.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="text-[11px] font-semibold text-rose-800 hover:underline"
+              >
+                Clear All
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-56 overflow-y-auto divide-y divide-stone-100">
+            {FLORAL_COLOUR_OPTIONS.map((option) => {
+              const isChecked = selectedColours.includes(option.name);
+              return (
+                <button
+                  key={option.name}
+                  type="button"
+                  onClick={() => toggleColour(option.name)}
+                  className={`w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-amber-50/80 transition ${
+                    isChecked ? 'bg-rose-50/70 font-semibold text-rose-950' : 'text-stone-800'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="w-5 h-5 rounded-full border border-stone-400 shadow-xs shrink-0"
+                      style={{ backgroundColor: option.hex }}
+                    />
+                    <span>{option.name}</span>
+                  </div>
+                  <div
+                    className={`w-4 h-4 rounded flex items-center justify-center border ${
+                      isChecked
+                        ? 'bg-rose-900 border-rose-900 text-white'
+                        : 'border-stone-300 bg-white'
+                    }`}
+                  >
+                    {isChecked && <Check className="w-3 h-3" />}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="p-2 bg-stone-50 border-t border-stone-200 flex gap-1.5">
+            <input
+              type="text"
+              value={customColour}
+              onChange={(e) => setCustomColour(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddCustomColour();
+                }
+              }}
+              placeholder="Other colour name..."
+              className="flex-1 border border-stone-300 px-2.5 py-1 rounded-lg text-xs bg-white"
+            />
+            <button
+              type="button"
+              onClick={handleAddCustomColour}
+              className="bg-rose-900 text-white px-2.5 py-1 rounded-lg text-xs font-semibold hover:bg-rose-950"
+            >
+              Add
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function AdminDashboard() {
   const supabase = createClient();
@@ -38,26 +284,30 @@ export default function AdminDashboard() {
   const [products, setProducts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
 
-  // Catalog Management Forms
+  // Track inline checkbox toggle saving state per product card
+  const [togglingProductIds, setTogglingProductIds] = useState<Record<string, boolean>>({});
+
+  // Category & Type Add + Edit States
   const [newCatName, setNewCatName] = useState('');
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatName, setEditingCatName] = useState('');
+
   const [newType, setNewType] = useState({ category_id: '', name: '' });
-  const [productForm, setProductForm] = useState({
-    category_id: '',
-    type_id: '',
-    color: '',
-    name: '',
-    price: '',
-    is_best_seller: false,
-    is_trending: false,
-    is_new_arrival: false,
-  });
-  const [productFile, setProductFile] = useState<File | null>(null);
+  const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
+  const [editingTypeForm, setEditingTypeForm] = useState({ category_id: '', name: '' });
+
+  // Multi-Item Bulk Product Drafts
+  const [productDrafts, setProductDrafts] = useState<BulkProductDraft[]>([
+    createEmptyProductDraft(),
+  ]);
+  const [publishProgress, setPublishProgress] = useState<string>('');
+  const bulkPhotosInputRef = useRef<HTMLInputElement | null>(null);
+
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
 
   // Image Validation Messages
   const [logoError, setLogoError] = useState<string>('');
-  const [productImageError, setProductImageError] = useState<string>('');
   const [editImageError, setEditImageError] = useState<string>('');
 
   // Excel Import Input Ref
@@ -69,7 +319,7 @@ export default function AdminDashboard() {
   const [editForm, setEditForm] = useState({
     category_id: '',
     type_id: '',
-    color: '',
+    colors: [] as string[],
     name: '',
     price: '',
     is_best_seller: false,
@@ -120,7 +370,7 @@ export default function AdminDashboard() {
     ] = await Promise.all([
       supabase.from('site_settings').select('*').single(),
       supabase.from('categories').select('*').order('created_at'),
-      supabase.from('product_types').select('*, categories(name)'),
+      supabase.from('product_types').select('*, categories(name)').order('created_at'),
       supabase.from('products').select('*, categories(name), product_types(name)').order('created_at', { ascending: false }),
       supabase.from('orders').select('*').order('created_at', { ascending: false }),
     ]);
@@ -137,37 +387,65 @@ export default function AdminDashboard() {
     if (ords) setOrders(ords);
   };
 
+  // --- Direct Inline Checkbox Toggle on Catalog Item Cards ---
+  const handleToggleCatalogFlag = async (
+    productId: string,
+    field: 'is_best_seller' | 'is_trending' | 'is_new_arrival',
+    nextValue: boolean
+  ) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === productId ? { ...p, [field]: nextValue } : p))
+    );
+    setTogglingProductIds((prev) => ({ ...prev, [productId]: true }));
+
+    const { error } = await supabase
+      .from('products')
+      .update({ [field]: nextValue })
+      .eq('id', productId);
+
+    setTogglingProductIds((prev) => {
+      const copy = { ...prev };
+      delete copy[productId];
+      return copy;
+    });
+
+    if (error) {
+      setProducts((prev) =>
+        prev.map((p) => (p.id === productId ? { ...p, [field]: !nextValue } : p))
+      );
+      alert('Error updating item tag: ' + error.message);
+    }
+  };
+
   // --- 10 MB Image File Validation Helper ---
   const validateImageFile = (
     file: File | null,
-    setErrorMsg: (msg: string) => void
-  ): File | null => {
-    setErrorMsg('');
-    if (!file) return null;
+    setErrorMsg?: (msg: string) => void
+  ): { file: File | null; error: string } => {
+    if (setErrorMsg) setErrorMsg('');
+    if (!file) return { file: null, error: '' };
 
     if (!file.type.startsWith('image/')) {
       const msg = 'Invalid file format. Please upload an image file (JPG, PNG, or WebP).';
-      setErrorMsg(msg);
-      alert(msg);
-      return null;
+      if (setErrorMsg) setErrorMsg(msg);
+      return { file: null, error: msg };
     }
 
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
       const sizeInMb = (file.size / (1024 * 1024)).toFixed(2);
-      const msg = `Image size (${sizeInMb} MB) exceeds the 10 MB limit. Please select an image smaller than 10 MB.`;
-      setErrorMsg(msg);
-      alert(msg);
-      return null;
+      const msg = `Image size (${sizeInMb} MB) exceeds the 10 MB limit.`;
+      if (setErrorMsg) setErrorMsg(msg);
+      return { file: null, error: msg };
     }
 
-    return file;
+    return { file, error: '' };
   };
 
   const uploadImage = async (file: File, folder: string) => {
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
       throw new Error(`Image size exceeds ${MAX_IMAGE_SIZE_MB} MB limit.`);
     }
-    const fileName = `${folder}/${Date.now()}-${file.name.replace(/\s+/g, '-')}`;
+    const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${file.name.replace(/\s+/g, '-')}`;
     const { error } = await supabase.storage.from('store-assets').upload(fileName, file);
     if (error) throw error;
     const { data } = supabase.storage.from('store-assets').getPublicUrl(fileName);
@@ -213,6 +491,7 @@ export default function AdminDashboard() {
     }
   };
 
+  // --- Category Add / Edit / Delete Handlers ---
   const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = newCatName.trim();
@@ -225,6 +504,52 @@ export default function AdminDashboard() {
     alert(`Category "${cleanName}" added!`);
   };
 
+  const startEditCategory = (cat: any) => {
+    setEditingCatId(cat.id);
+    setEditingCatName(cat.name);
+  };
+
+  const handleUpdateCategory = async (catId: string) => {
+    const cleanName = editingCatName.trim();
+    if (!cleanName) return alert('Category name cannot be empty.');
+    const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    setLoading(true);
+    const { error } = await supabase
+      .from('categories')
+      .update({ name: cleanName, slug })
+      .eq('id', catId);
+    setLoading(false);
+
+    if (error) {
+      alert('Error updating category: ' + error.message);
+      return;
+    }
+
+    setEditingCatId(null);
+    setEditingCatName('');
+    await fetchAdminData();
+    alert(`Category updated to "${cleanName}" across the entire application!`);
+  };
+
+  const handleDeleteCategory = async (cat: any) => {
+    const linkedProductsCount = products.filter((p) => p.category_id === cat.id).length;
+    if (linkedProductsCount > 0) {
+      return alert(
+        `Cannot delete "${cat.name}" because ${linkedProductsCount} product(s) are currently assigned to it. Reassign or edit those products first.`
+      );
+    }
+    if (!confirm(`Delete category "${cat.name}"?`)) return;
+
+    const { error } = await supabase.from('categories').delete().eq('id', cat.id);
+    if (error) {
+      alert('Error deleting category: ' + error.message);
+    } else {
+      if (editingCatId === cat.id) setEditingCatId(null);
+      await fetchAdminData();
+    }
+  };
+
+  // --- Filter Type Add / Edit / Delete Handlers ---
   const handleAddType = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = newType.name.trim();
@@ -239,51 +564,237 @@ export default function AdminDashboard() {
     alert(`Filter type "${cleanName}" added!`);
   };
 
-  const handleAddProduct = async (e: React.FormEvent) => {
+  const startEditType = (t: any) => {
+    setEditingTypeId(t.id);
+    setEditingTypeForm({
+      category_id: t.category_id || '',
+      name: t.name || '',
+    });
+  };
+
+  const handleUpdateType = async (typeId: string) => {
+    const cleanName = editingTypeForm.name.trim();
+    if (!editingTypeForm.category_id || !cleanName) {
+      return alert('Please select a category and enter a filter type name.');
+    }
+    setLoading(true);
+    const { error } = await supabase
+      .from('product_types')
+      .update({
+        category_id: editingTypeForm.category_id,
+        name: cleanName,
+      })
+      .eq('id', typeId);
+    setLoading(false);
+
+    if (error) {
+      alert('Error updating filter type: ' + error.message);
+      return;
+    }
+
+    setEditingTypeId(null);
+    setEditingTypeForm({ category_id: '', name: '' });
+    await fetchAdminData();
+    alert(`Filter type updated to "${cleanName}" across the entire application!`);
+  };
+
+  const handleDeleteType = async (t: any) => {
+    if (!confirm(`Delete filter type "${t.name}"? Products using it will have their type cleared.`)) {
+      return;
+    }
+    await supabase.from('products').update({ type_id: null }).eq('type_id', t.id);
+    const { error } = await supabase.from('product_types').delete().eq('id', t.id);
+    if (error) {
+      alert('Error deleting filter type: ' + error.message);
+    } else {
+      if (editingTypeId === t.id) setEditingTypeId(null);
+      await fetchAdminData();
+    }
+  };
+
+  // --- Multi-Item Bulk Draft Helpers ---
+  const updateDraft = (tempId: string, patch: Partial<BulkProductDraft>) => {
+    setProductDrafts((prev) =>
+      prev.map((draft) => (draft.tempId === tempId ? { ...draft, ...patch } : draft))
+    );
+  };
+
+  const handleAddAnotherDraft = () => {
+    const lastCategory = productDrafts[productDrafts.length - 1]?.category_id || '';
+    setProductDrafts((prev) => [...prev, createEmptyProductDraft(lastCategory)]);
+  };
+
+  const handleDuplicateDraft = (draft: BulkProductDraft) => {
+    const copy: BulkProductDraft = {
+      ...draft,
+      tempId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: draft.name ? `${draft.name} (Copy)` : '',
+      file: null,
+      previewUrl: '',
+      imageError: '',
+    };
+    setProductDrafts((prev) => [...prev, copy]);
+  };
+
+  const handleRemoveDraft = (tempId: string) => {
+    setProductDrafts((prev) => {
+      const target = prev.find((d) => d.tempId === tempId);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+      const remaining = prev.filter((d) => d.tempId !== tempId);
+      return remaining.length > 0 ? remaining : [createEmptyProductDraft()];
+    });
+  };
+
+  const handleDraftFileChange = (tempId: string, rawFile: File | null) => {
+    const { file, error } = validateImageFile(rawFile);
+    setProductDrafts((prev) =>
+      prev.map((draft) => {
+        if (draft.tempId !== tempId) return draft;
+        if (draft.previewUrl) URL.revokeObjectURL(draft.previewUrl);
+        return {
+          ...draft,
+          file,
+          previewUrl: file ? URL.createObjectURL(file) : '',
+          imageError: error,
+        };
+      })
+    );
+  };
+
+  const handleSelectMultiplePhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const defaultCategory = productDrafts[0]?.category_id || categories[0]?.id || '';
+    const defaultType = productDrafts[0]?.type_id || '';
+    const defaultColors = productDrafts[0]?.colors || [];
+    const defaultBestSeller = productDrafts[0]?.is_best_seller || false;
+    const defaultTrending = productDrafts[0]?.is_trending || false;
+    const defaultNewArrival = productDrafts[0]?.is_new_arrival || false;
+
+    const newDrafts: BulkProductDraft[] = files.map((rawFile) => {
+      const { file, error } = validateImageFile(rawFile);
+      const cleanTitle = rawFile.name
+        .replace(/\.[^/.]+$/, '')
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, (ch) => ch.toUpperCase())
+        .trim();
+
+      return {
+        tempId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        category_id: defaultCategory,
+        type_id: defaultType,
+        colors: [...defaultColors],
+        name: cleanTitle,
+        price: '',
+        is_best_seller: defaultBestSeller,
+        is_trending: defaultTrending,
+        is_new_arrival: defaultNewArrival,
+        file,
+        previewUrl: file ? URL.createObjectURL(file) : '',
+        imageError: error,
+      };
+    });
+
+    setProductDrafts((prev) => {
+      const isSingleBlankRow =
+        prev.length === 1 &&
+        !prev[0].name.trim() &&
+        !prev[0].price.trim() &&
+        !prev[0].file;
+
+      return isSingleBlankRow ? newDrafts : [...prev, ...newDrafts];
+    });
+
+    e.target.value = '';
+  };
+
+  const handlePublishMultipleProducts = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!productFile) return alert('Please select a valid product photo under 10 MB.');
+    if (productDrafts.length === 0) return;
+
+    for (let i = 0; i < productDrafts.length; i++) {
+      const item = productDrafts[i];
+      const num = i + 1;
+      if (!item.category_id) {
+        return alert(`Item #${num}: Please select a Category.`);
+      }
+      if (!item.name.trim()) {
+        return alert(`Item #${num}: Please enter a Design Name.`);
+      }
+      if (!item.price || isNaN(parseFloat(item.price)) || parseFloat(item.price) <= 0) {
+        return alert(`Item #${num} ("${item.name}"): Please enter a valid Price.`);
+      }
+      if (!item.file) {
+        return alert(`Item #${num} ("${item.name}"): Please select a valid product photo under 10 MB.`);
+      }
+      if (item.imageError) {
+        return alert(`Item #${num}: ${item.imageError}`);
+      }
+    }
+
     setLoading(true);
     try {
-      const photo_url = await uploadImage(productFile, 'products');
-      const { error } = await supabase.from('products').insert({
-        category_id: productForm.category_id,
-        type_id: productForm.type_id || null,
-        color: productForm.color.trim() || null,
-        name: productForm.name.trim(),
-        price: parseFloat(productForm.price),
-        photo_url,
-        is_best_seller: productForm.is_best_seller,
-        is_trending: productForm.is_trending,
-        is_new_arrival: productForm.is_new_arrival,
-      });
+      const rowsToInsert = [];
+
+      for (let i = 0; i < productDrafts.length; i++) {
+        const item = productDrafts[i];
+        setPublishProgress(`Uploading & preparing item ${i + 1} of ${productDrafts.length}...`);
+
+        const photo_url = await uploadImage(item.file!, 'products');
+        const colorString = item.colors.length > 0 ? item.colors.join(', ') : null;
+
+        rowsToInsert.push({
+          category_id: item.category_id,
+          type_id: item.type_id || null,
+          color: colorString,
+          name: item.name.trim(),
+          price: parseFloat(item.price),
+          photo_url,
+          is_best_seller: item.is_best_seller,
+          is_trending: item.is_trending,
+          is_new_arrival: item.is_new_arrival,
+        });
+      }
+
+      setPublishProgress(`Publishing ${rowsToInsert.length} items to storefront...`);
+      const { error } = await supabase.from('products').insert(rowsToInsert);
       if (error) throw error;
-      setProductForm({
-        category_id: '',
-        type_id: '',
-        color: '',
-        name: '',
-        price: '',
-        is_best_seller: false,
-        is_trending: false,
-        is_new_arrival: false,
+
+      productDrafts.forEach((d) => {
+        if (d.previewUrl) URL.revokeObjectURL(d.previewUrl);
       });
-      setProductFile(null);
-      setProductImageError('');
+
+      setProductDrafts([createEmptyProductDraft()]);
+      setPublishProgress('');
       await fetchAdminData();
-      alert('Product published to Sree Poola Jada website!');
+      alert(
+        `${rowsToInsert.length} ${
+          rowsToInsert.length === 1 ? 'item' : 'items'
+        } published to Sree Poola Jada website!`
+      );
     } catch (err: any) {
-      alert('Error publishing item: ' + err.message);
+      alert('Error publishing items: ' + err.message);
+    } finally {
+      setPublishProgress('');
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   // --- Edit Product Handlers ---
   const openEditModal = (product: any) => {
     setEditingProduct(product);
+    const parsedColors = product.color
+      ? String(product.color)
+          .split(',')
+          .map((c: string) => c.trim())
+          .filter(Boolean)
+      : [];
+
     setEditForm({
       category_id: product.category_id || '',
       type_id: product.type_id || '',
-      color: product.color || '',
+      colors: parsedColors,
       name: product.name || '',
       price: String(product.price ?? ''),
       is_best_seller: Boolean(product.is_best_seller),
@@ -305,12 +816,15 @@ export default function AdminDashboard() {
         photo_url = await uploadImage(editFile, 'products');
       }
 
+      const colorString =
+        editForm.colors.length > 0 ? editForm.colors.join(', ') : null;
+
       const { error } = await supabase
         .from('products')
         .update({
           category_id: editForm.category_id,
           type_id: editForm.type_id || null,
-          color: editForm.color.trim() || null,
+          color: colorString,
           name: editForm.name.trim(),
           price: parseFloat(editForm.price),
           photo_url,
@@ -931,7 +1445,7 @@ export default function AdminDashboard() {
           )}
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-rose-950">Admin Control Panel</h1>
-            <p className="text-xs text-stone-500">Manage catalog, featured collections, orders &amp; invoices</p>
+            <p className="text-xs text-stone-500">Manage catalog, categories, filter types, orders &amp; invoices</p>
           </div>
         </div>
         <button
@@ -1022,8 +1536,9 @@ export default function AdminDashboard() {
         </form>
       </section>
 
-      {/* Brand Logo Uploader (Round Preview) + Category & Type Builders */}
-      <div className="grid md:grid-cols-3 gap-6">
+      {/* Brand Logo Uploader + Manage Categories (Add/Edit) + Manage Filter Types (Add/Edit) */}
+      <div className="grid md:grid-cols-3 gap-6 items-start">
+        {/* 1. Brand Logo */}
         <form onSubmit={handleUpdateLogo} className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
           <h2 className="font-bold text-rose-900">1. Brand Logo (Round)</h2>
           {siteSettings?.logo_url && (
@@ -1042,9 +1557,10 @@ export default function AdminDashboard() {
             type="file"
             accept="image/*"
             onChange={(e) => {
-              const valid = validateImageFile(e.target.files?.[0] || null, setLogoError);
-              setLogoFile(valid);
-              if (!valid) e.target.value = '';
+              const { file, error } = validateImageFile(e.target.files?.[0] || null, setLogoError);
+              setLogoFile(file);
+              if (!file) e.target.value = '';
+              if (error) alert(error);
             }}
             className="text-sm w-full"
           />
@@ -1057,269 +1573,626 @@ export default function AdminDashboard() {
           </button>
         </form>
 
-        <form onSubmit={handleAddCategory} className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
-          <h2 className="font-bold text-rose-900">2. Add Category</h2>
-          <input
-            placeholder="e.g. Poola Jada, Poola Dandalu, Addutera"
-            value={newCatName}
-            onChange={(e) => setNewCatName(e.target.value)}
-            className="w-full border p-2.5 rounded-lg text-sm"
-            required
-          />
-          <button className="w-full bg-rose-900 text-white py-2 rounded-lg text-sm font-semibold hover:bg-rose-950">
-            Add Category
-          </button>
-        </form>
+        {/* 2. Manage Categories (Add + Edit + Delete) */}
+        <div className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
+          <form onSubmit={handleAddCategory} className="space-y-3">
+            <h2 className="font-bold text-rose-900">2. Manage Categories ({categories.length})</h2>
+            <input
+              placeholder="e.g. Poola Jada, Poola Dandalu, Addutera"
+              value={newCatName}
+              onChange={(e) => setNewCatName(e.target.value)}
+              className="w-full border p-2.5 rounded-lg text-sm"
+              required
+            />
+            <button className="w-full bg-rose-900 text-white py-2 rounded-lg text-sm font-semibold hover:bg-rose-950">
+              + Add Category
+            </button>
+          </form>
 
-        <form onSubmit={handleAddType} className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
-          <h2 className="font-bold text-rose-900">3. Add Filter Type</h2>
-          <select
-            value={newType.category_id}
-            onChange={(e) => setNewType({ ...newType, category_id: e.target.value })}
-            className="w-full border p-2.5 rounded-lg text-sm bg-white"
-            required
-          >
-            <option value="">Select Category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <input
-            placeholder="e.g. Bridal, Muhurtham, Reception"
-            value={newType.name}
-            onChange={(e) => setNewType({ ...newType, name: e.target.value })}
-            className="w-full border p-2.5 rounded-lg text-sm"
-            required
-          />
-          <button className="w-full bg-rose-900 text-white py-2 rounded-lg text-sm font-semibold hover:bg-rose-950">
-            Add Type
-          </button>
-        </form>
+          {categories.length > 0 && (
+            <div className="pt-3 border-t border-stone-200 space-y-2 max-h-60 overflow-y-auto">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                Existing Categories (Edit updates site-wide)
+              </p>
+              {categories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="p-2 rounded-lg border border-stone-200 bg-stone-50/70 flex items-center justify-between gap-2"
+                >
+                  {editingCatId === cat.id ? (
+                    <div className="flex-1 flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={editingCatName}
+                        onChange={(e) => setEditingCatName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleUpdateCategory(cat.id);
+                          }
+                        }}
+                        className="flex-1 border border-amber-400 bg-white px-2 py-1 rounded text-xs font-medium"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={() => handleUpdateCategory(cat.id)}
+                        className="px-2 py-1 rounded bg-emerald-700 text-white text-[11px] font-semibold hover:bg-emerald-800"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingCatId(null)}
+                        className="p-1 rounded hover:bg-stone-200 text-stone-600"
+                        title="Cancel"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <span className="text-xs font-semibold text-stone-800 truncate">
+                        {cat.name}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditCategory(cat)}
+                          className="p-1 rounded hover:bg-amber-100 text-stone-700"
+                          title="Edit Category Name"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCategory(cat)}
+                          className="p-1 rounded hover:bg-red-100 text-red-600"
+                          title="Delete Category"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* 3. Manage Filter Types (Add + Edit + Delete) */}
+        <div className="bg-white p-5 rounded-2xl border shadow-sm space-y-4">
+          <form onSubmit={handleAddType} className="space-y-3">
+            <h2 className="font-bold text-rose-900">3. Manage Filter Types ({types.length})</h2>
+            <select
+              value={newType.category_id}
+              onChange={(e) => setNewType({ ...newType, category_id: e.target.value })}
+              className="w-full border p-2.5 rounded-lg text-sm bg-white"
+              required
+            >
+              <option value="">Select Category</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <input
+              placeholder="e.g. Bridal, Muhurtham, Reception"
+              value={newType.name}
+              onChange={(e) => setNewType({ ...newType, name: e.target.value })}
+              className="w-full border p-2.5 rounded-lg text-sm"
+              required
+            />
+            <button className="w-full bg-rose-900 text-white py-2 rounded-lg text-sm font-semibold hover:bg-rose-950">
+              + Add Type
+            </button>
+          </form>
+
+          {types.length > 0 && (
+            <div className="pt-3 border-t border-stone-200 space-y-2 max-h-60 overflow-y-auto">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                Existing Filter Types (Edit updates site-wide)
+              </p>
+              {types.map((t) => (
+                <div
+                  key={t.id}
+                  className="p-2 rounded-lg border border-stone-200 bg-stone-50/70 space-y-1.5"
+                >
+                  {editingTypeId === t.id ? (
+                    <div className="space-y-1.5">
+                      <select
+                        value={editingTypeForm.category_id}
+                        onChange={(e) =>
+                          setEditingTypeForm({ ...editingTypeForm, category_id: e.target.value })
+                        }
+                        className="w-full border border-amber-400 bg-white px-2 py-1 rounded text-xs"
+                      >
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={editingTypeForm.name}
+                          onChange={(e) =>
+                            setEditingTypeForm({ ...editingTypeForm, name: e.target.value })
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleUpdateType(t.id);
+                            }
+                          }}
+                          className="flex-1 border border-amber-400 bg-white px-2 py-1 rounded text-xs font-medium"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          disabled={loading}
+                          onClick={() => handleUpdateType(t.id)}
+                          className="px-2 py-1 rounded bg-emerald-700 text-white text-[11px] font-semibold hover:bg-emerald-800"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingTypeId(null)}
+                          className="p-1 rounded hover:bg-stone-200 text-stone-600"
+                          title="Cancel"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-xs font-semibold text-stone-800 block truncate">
+                          {t.name}
+                        </span>
+                        <span className="text-[10px] text-rose-800 font-medium">
+                          {t.categories?.name ||
+                            categories.find((c) => c.id === t.category_id)?.name ||
+                            'Unassigned'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditType(t)}
+                          className="p-1 rounded hover:bg-amber-100 text-stone-700"
+                          title="Edit Filter Type"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteType(t)}
+                          className="p-1 rounded hover:bg-red-100 text-red-600"
+                          title="Delete Filter Type"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* 4. Add New Floral Product Form WITH CHECKBOXES FOR BEST SELLER, TRENDING NOW & NEW ARRIVALS */}
-      <section className="bg-white p-6 rounded-2xl border border-amber-300 shadow-sm space-y-4">
-        <h2 className="font-bold text-lg text-rose-950 border-b pb-2">
-          4. Add New Floral Item to Storefront
-        </h2>
-        <form onSubmit={handleAddProduct} className="space-y-4">
-          <div className="grid md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1">Category *</label>
-              <select
-                value={productForm.category_id}
-                onChange={(e) =>
-                  setProductForm({ ...productForm, category_id: e.target.value, type_id: '' })
-                }
-                className="w-full border p-2.5 rounded-lg text-sm bg-white"
-                required
-              >
-                <option value="">Select Category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1">Filter Type</label>
-              <select
-                value={productForm.type_id}
-                onChange={(e) => setProductForm({ ...productForm, type_id: e.target.value })}
-                className="w-full border p-2.5 rounded-lg text-sm bg-white"
-              >
-                <option value="">Select Type (Optional)</option>
-                {types
-                  .filter((t) => t.category_id === productForm.category_id)
-                  .map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1">Colour</label>
-              <input
-                placeholder="e.g. White & Red, Jasmine Gold"
-                value={productForm.color}
-                onChange={(e) => setProductForm({ ...productForm, color: e.target.value })}
-                className="w-full border p-2.5 rounded-lg text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1">Design Name *</label>
-              <input
-                placeholder="e.g. Bridal Rose & Jasmine Poola Jada"
-                value={productForm.name}
-                onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-                className="w-full border p-2.5 rounded-lg text-sm"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1">Price (₹) *</label>
-              <input
-                type="number"
-                step="0.01"
-                placeholder="2500"
-                value={productForm.price}
-                onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
-                className="w-full border p-2.5 rounded-lg text-sm"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-stone-600 mb-1">
-                Product Photo (Max 10 MB) *
-              </label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const valid = validateImageFile(
-                    e.target.files?.[0] || null,
-                    setProductImageError
-                  );
-                  setProductFile(valid);
-                  if (!valid) e.target.value = '';
-                }}
-                className="w-full border p-2 rounded-lg text-sm"
-                required
-              />
-              {productImageError && (
-                <p className="text-xs text-red-600 mt-1">{productImageError}</p>
-              )}
-            </div>
-          </div>
-
-          {/* CHECKBOXES FOR SIGNATURE FLORAL COLLECTIONS */}
-          <div className="bg-amber-50 border border-amber-300 rounded-xl p-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2.5">
-              List Under Signature Floral Collections &amp; Left Collection Filters:
+      {/* 4. ADD MULTIPLE FLORAL ITEMS AT ONCE & PUBLISH TOGETHER */}
+      <section className="bg-white p-6 rounded-2xl border-2 border-amber-400 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 pb-3">
+          <div>
+            <h2 className="font-bold text-lg text-rose-950">
+              4. Add &amp; Publish Floral Items ({productDrafts.length}{' '}
+              {productDrafts.length === 1 ? 'Item' : 'Items'} Ready)
+            </h2>
+            <p className="text-xs text-stone-500">
+              Add one item or queue multiple items at the same time and publish them all together.
             </p>
-            <div className="flex flex-wrap gap-6">
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={productForm.is_best_seller}
-                  onChange={(e) =>
-                    setProductForm({ ...productForm, is_best_seller: e.target.checked })
-                  }
-                  className="w-4 h-4 rounded border-amber-400 text-rose-900 focus:ring-rose-800"
-                />
-                <span>★ Best Seller</span>
-              </label>
-
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={productForm.is_trending}
-                  onChange={(e) =>
-                    setProductForm({ ...productForm, is_trending: e.target.checked })
-                  }
-                  className="w-4 h-4 rounded border-amber-400 text-orange-600 focus:ring-orange-500"
-                />
-                <span>🔥 Trending Now</span>
-              </label>
-
-              <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={productForm.is_new_arrival}
-                  onChange={(e) =>
-                    setProductForm({ ...productForm, is_new_arrival: e.target.checked })
-                  }
-                  className="w-4 h-4 rounded border-amber-400 text-emerald-700 focus:ring-emerald-600"
-                />
-                <span>✨ New Arrivals</span>
-              </label>
-            </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-rose-900 text-white px-6 py-2.5 rounded-xl font-bold text-sm hover:bg-rose-950 transition"
-          >
-            {loading ? 'Publishing...' : '+ Publish Item to Store'}
-          </button>
-        </form>
-      </section>
-
-      {/* 5. Manage Existing Store Items */}
-      <section className="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
-        <h2 className="font-bold text-lg text-rose-950 border-b pb-2">
-          5. Catalog Items ({products.length})
-        </h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {products.map((prod) => (
-            <div
-              key={prod.id}
-              className="border border-stone-200 rounded-xl p-3.5 flex gap-3 items-start justify-between"
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={bulkPhotosInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleSelectMultiplePhotos}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => bulkPhotosInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-400 bg-amber-50 hover:bg-amber-100 text-rose-950 text-xs font-bold transition"
             >
-              <div className="flex gap-3 min-w-0">
-                <img
-                  src={prod.photo_url}
-                  alt={prod.name}
-                  className="w-16 h-16 rounded-lg object-cover bg-stone-100 shrink-0"
-                />
-                <div className="min-w-0">
-                  <h3 className="font-bold text-sm text-stone-900 truncate">{prod.name}</h3>
-                  <p className="text-xs text-stone-500">
-                    {prod.categories?.name} {prod.product_types?.name ? `• ${prod.product_types.name}` : ''}
-                  </p>
-                  <p className="text-sm font-bold text-rose-900 mt-0.5">₹{prod.price}</p>
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {prod.is_best_seller && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-900">
-                        Best Seller
-                      </span>
-                    )}
-                    {prod.is_trending && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-900">
-                        Trending Now
-                      </span>
-                    )}
-                    {prod.is_new_arrival && (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
-                        New Arrival
-                      </span>
-                    )}
-                  </div>
+              <Images className="w-4 h-4 text-rose-800" />
+              + Select Multiple Photos at Once
+            </button>
+
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleAddAnotherDraft}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-900 hover:bg-rose-950 text-amber-100 text-xs font-bold transition"
+            >
+              <Plus className="w-4 h-4" />
+              Add Another Item
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handlePublishMultipleProducts} className="space-y-6">
+          {productDrafts.map((draft, index) => (
+            <div
+              key={draft.tempId}
+              className="p-5 rounded-2xl border-2 border-amber-200 bg-amber-50/40 space-y-4 relative"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 pb-2.5">
+                <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-950">
+                  <span className="w-6 h-6 rounded-full bg-rose-900 text-amber-200 flex items-center justify-center text-xs">
+                    {index + 1}
+                  </span>
+                  Item #{index + 1} {draft.name ? `— ${draft.name}` : ''}
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleDuplicateDraft(draft)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs font-semibold"
+                    title="Duplicate details to a new item"
+                  >
+                    <Copy className="w-3.5 h-3.5" /> Duplicate
+                  </button>
+
+                  {productDrafts.length > 1 && (
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleRemoveDraft(draft.tempId)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-semibold"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" /> Remove
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5 shrink-0">
-                <button
-                  onClick={() => openEditModal(prod)}
-                  className="p-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-stone-700"
-                  title="Edit Item"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => handleDeleteProduct(prod.id)}
-                  className="p-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-red-600"
-                  title="Delete Item"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+              <div className="grid md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">
+                    Category *
+                  </label>
+                  <select
+                    value={draft.category_id}
+                    onChange={(e) =>
+                      updateDraft(draft.tempId, {
+                        category_id: e.target.value,
+                        type_id: '',
+                      })
+                    }
+                    className="w-full border border-stone-300 p-2.5 rounded-lg text-sm bg-white"
+                    required
+                  >
+                    <option value="">Select Category</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">
+                    Filter Type
+                  </label>
+                  <select
+                    value={draft.type_id}
+                    onChange={(e) => updateDraft(draft.tempId, { type_id: e.target.value })}
+                    className="w-full border border-stone-300 p-2.5 rounded-lg text-sm bg-white"
+                  >
+                    <option value="">Select Type (Optional)</option>
+                    {types
+                      .filter((t) => t.category_id === draft.category_id)
+                      .map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">
+                    Colours (Multi-Select with Sample Swatches)
+                  </label>
+                  <ColourMultiSelect
+                    selectedColours={draft.colors}
+                    onChange={(colors) => updateDraft(draft.tempId, { colors })}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">
+                    Design Name *
+                  </label>
+                  <input
+                    placeholder="e.g. Bridal Rose & Jasmine Poola Jada"
+                    value={draft.name}
+                    onChange={(e) => updateDraft(draft.tempId, { name: e.target.value })}
+                    className="w-full border border-stone-300 p-2.5 rounded-lg text-sm bg-white"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">
+                    Price (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    placeholder="2500"
+                    value={draft.price}
+                    onChange={(e) => updateDraft(draft.tempId, { price: e.target.value })}
+                    className="w-full border border-stone-300 p-2.5 rounded-lg text-sm bg-white"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">
+                    Product Photo (Max 10 MB) *
+                  </label>
+                  <div className="flex items-center gap-2.5">
+                    {draft.previewUrl && (
+                      <img
+                        src={draft.previewUrl}
+                        alt="Preview"
+                        className="w-11 h-11 rounded-lg object-cover border border-amber-400 shrink-0 bg-white"
+                      />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        handleDraftFileChange(draft.tempId, e.target.files?.[0] || null);
+                      }}
+                      className="w-full border border-stone-300 p-2 rounded-lg text-sm bg-white"
+                    />
+                  </div>
+                  {draft.imageError && (
+                    <p className="text-xs text-red-600 mt-1 font-medium">{draft.imageError}</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-white border border-amber-300 rounded-xl p-3.5">
+                <p className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
+                  List Under Signature Floral Collections &amp; Left Collection Filters:
+                </p>
+                <div className="flex flex-wrap gap-6">
+                  <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.is_best_seller}
+                      onChange={(e) =>
+                        updateDraft(draft.tempId, { is_best_seller: e.target.checked })
+                      }
+                      className="w-4 h-4 rounded border-amber-400 text-rose-900 focus:ring-rose-800"
+                    />
+                    <span>★ Best Seller</span>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.is_trending}
+                      onChange={(e) =>
+                        updateDraft(draft.tempId, { is_trending: e.target.checked })
+                      }
+                      className="w-4 h-4 rounded border-amber-400 text-orange-600 focus:ring-orange-500"
+                    />
+                    <span>🔥 Trending Now</span>
+                  </label>
+
+                  <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.is_new_arrival}
+                      onChange={(e) =>
+                        updateDraft(draft.tempId, { is_new_arrival: e.target.checked })
+                      }
+                      className="w-4 h-4 rounded border-amber-400 text-emerald-700 focus:ring-emerald-600"
+                    />
+                    <span>✨ New Arrivals</span>
+                  </label>
+                </div>
               </div>
             </div>
           ))}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-amber-200">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleAddAnotherDraft}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border-2 border-rose-900 text-rose-950 hover:bg-rose-50 text-xs font-bold transition"
+            >
+              <Plus className="w-4 h-4" />
+              Add Another Item (#{productDrafts.length + 1})
+            </button>
+
+            <div className="flex items-center gap-3">
+              {publishProgress && (
+                <span className="text-xs font-semibold text-rose-900 animate-pulse">
+                  {publishProgress}
+                </span>
+              )}
+              <button
+                type="submit"
+                disabled={loading}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white px-7 py-3 rounded-xl font-bold text-sm shadow-md transition disabled:opacity-50"
+              >
+                {loading
+                  ? 'Publishing...'
+                  : productDrafts.length === 1
+                  ? '+ Publish Item to Store'
+                  : `+ Publish All ${productDrafts.length} Items to Store`}
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      {/* 5. Manage Existing Store Items WITH SINGLE-LINE CHECKBOXES ON EVERY CARD */}
+      <section className="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+          <h2 className="font-bold text-lg text-rose-950">
+            5. Catalog Items ({products.length})
+          </h2>
+          <p className="text-xs text-stone-500">
+            Check or uncheck Best Seller, Trending Now, or New Arrivals directly on any item card.
+          </p>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {products.map((prod) => {
+            const itemColors = prod.color
+              ? String(prod.color)
+                  .split(',')
+                  .map((c: string) => c.trim())
+                  .filter(Boolean)
+              : [];
+            const isSavingCard = Boolean(togglingProductIds[prod.id]);
+
+            return (
+              <div
+                key={prod.id}
+                className="border border-stone-200 rounded-xl p-3.5 flex flex-col justify-between gap-3 bg-white hover:border-amber-300 transition"
+              >
+                {/* Top Row: Thumbnail, Details & Edit/Delete */}
+                <div className="flex gap-3 items-start justify-between">
+                  <div className="flex gap-3 min-w-0">
+                    <img
+                      src={prod.photo_url}
+                      alt={prod.name}
+                      className="w-16 h-16 rounded-lg object-cover bg-stone-100 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-sm text-stone-900 truncate">{prod.name}</h3>
+                      <p className="text-xs text-stone-500">
+                        {prod.categories?.name}{' '}
+                        {prod.product_types?.name ? `• ${prod.product_types.name}` : ''}
+                      </p>
+                      <p className="text-sm font-bold text-rose-900 mt-0.5">₹{prod.price}</p>
+
+                      {itemColors.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          {itemColors.map((col: string) => (
+                            <span
+                              key={col}
+                              className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-700"
+                            >
+                              <span
+                                className="w-2.5 h-2.5 rounded-full border border-stone-400"
+                                style={{ backgroundColor: getColourHex(col) }}
+                              />
+                              {col}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 shrink-0">
+                    <button
+                      onClick={() => openEditModal(prod)}
+                      className="p-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-stone-700"
+                      title="Edit Item"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDeleteProduct(prod.id)}
+                      className="p-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-red-600"
+                      title="Delete Item"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bottom Bar: Single-Line Compact Checkboxes on Item Card */}
+                <div className="pt-2 border-t border-amber-200/80 bg-amber-50/60 -mx-3.5 -mb-3.5 px-2.5 py-2 rounded-b-xl">
+                  <div className="flex items-center justify-between gap-1.5 flex-nowrap overflow-x-auto">
+                    <label className="inline-flex items-center gap-1 text-[10px] font-bold text-rose-950 cursor-pointer select-none whitespace-nowrap shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(prod.is_best_seller)}
+                        disabled={isSavingCard}
+                        onChange={(e) =>
+                          handleToggleCatalogFlag(prod.id, 'is_best_seller', e.target.checked)
+                        }
+                        className="w-3 h-3 rounded border-amber-400 text-rose-900 focus:ring-rose-800 cursor-pointer"
+                      />
+                      <span>★ Best Seller</span>
+                    </label>
+
+                    <label className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-950 cursor-pointer select-none whitespace-nowrap shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(prod.is_trending)}
+                        disabled={isSavingCard}
+                        onChange={(e) =>
+                          handleToggleCatalogFlag(prod.id, 'is_trending', e.target.checked)
+                        }
+                        className="w-3 h-3 rounded border-amber-400 text-orange-600 focus:ring-orange-500 cursor-pointer"
+                      />
+                      <span>🔥 Trending Now</span>
+                    </label>
+
+                    <label className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-950 cursor-pointer select-none whitespace-nowrap shrink-0">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(prod.is_new_arrival)}
+                        disabled={isSavingCard}
+                        onChange={(e) =>
+                          handleToggleCatalogFlag(prod.id, 'is_new_arrival', e.target.checked)
+                        }
+                        className="w-3 h-3 rounded border-amber-400 text-emerald-700 focus:ring-emerald-600 cursor-pointer"
+                      />
+                      <span>✨ New Arrivals</span>
+                    </label>
+                  </div>
+                  {isSavingCard && (
+                    <p className="text-[9px] font-semibold text-rose-800 mt-0.5 leading-none">
+                      Updating...
+                    </p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* Edit Product Modal WITH CHECKBOXES */}
+      {/* Edit Product Modal WITH MULTI-SELECT COLOUR SWATCHES & CHECKBOXES */}
       {editingProduct && (
         <div
           onClick={() => setEditingProduct(null)}
@@ -1327,7 +2200,7 @@ export default function AdminDashboard() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl"
+            className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto"
           >
             <div className="flex justify-between items-center border-b pb-2">
               <h3 className="font-bold text-lg text-rose-950">Edit Floral Item</h3>
@@ -1345,7 +2218,7 @@ export default function AdminDashboard() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, category_id: e.target.value, type_id: '' })
                     }
-                    className="w-full border p-2 rounded-lg text-sm bg-white"
+                    className="w-full border border-stone-300 p-2 rounded-lg text-sm bg-white"
                     required
                   >
                     {categories.map((c) => (
@@ -1361,7 +2234,7 @@ export default function AdminDashboard() {
                   <select
                     value={editForm.type_id}
                     onChange={(e) => setEditForm({ ...editForm, type_id: e.target.value })}
-                    className="w-full border p-2 rounded-lg text-sm bg-white"
+                    className="w-full border border-stone-300 p-2 rounded-lg text-sm bg-white"
                   >
                     <option value="">None</option>
                     {types
@@ -1381,7 +2254,7 @@ export default function AdminDashboard() {
                   <input
                     value={editForm.name}
                     onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                    className="w-full border p-2 rounded-lg text-sm"
+                    className="w-full border border-stone-300 p-2 rounded-lg text-sm"
                     required
                   />
                 </div>
@@ -1392,22 +2265,22 @@ export default function AdminDashboard() {
                     step="0.01"
                     value={editForm.price}
                     onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
-                    className="w-full border p-2 rounded-lg text-sm"
+                    className="w-full border border-stone-300 p-2 rounded-lg text-sm"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-600 mb-1">Colour</label>
-                <input
-                  value={editForm.color}
-                  onChange={(e) => setEditForm({ ...editForm, color: e.target.value })}
-                  className="w-full border p-2 rounded-lg text-sm"
+                <label className="block text-xs font-semibold text-stone-600 mb-1">
+                  Colours (Multi-Select with Sample Swatches)
+                </label>
+                <ColourMultiSelect
+                  selectedColours={editForm.colors}
+                  onChange={(colors) => setEditForm({ ...editForm, colors })}
                 />
               </div>
 
-              {/* Edit Checkboxes for Best Seller, Trending Now, New Arrivals */}
               <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
                 <p className="text-xs font-bold uppercase text-rose-950">
                   Signature Floral Collections
@@ -1457,14 +2330,15 @@ export default function AdminDashboard() {
                   type="file"
                   accept="image/*"
                   onChange={(e) => {
-                    const valid = validateImageFile(
+                    const { file, error } = validateImageFile(
                       e.target.files?.[0] || null,
                       setEditImageError
                     );
-                    setEditFile(valid);
-                    if (!valid) e.target.value = '';
+                    setEditFile(file);
+                    if (!file) e.target.value = '';
+                    if (error) alert(error);
                   }}
-                  className="w-full border p-2 rounded-lg text-sm"
+                  className="w-full border border-stone-300 p-2 rounded-lg text-sm"
                 />
                 {editImageError && <p className="text-xs text-red-600 mt-1">{editImageError}</p>}
               </div>

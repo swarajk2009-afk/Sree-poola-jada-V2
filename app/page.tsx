@@ -14,6 +14,8 @@ import {
   SlidersHorizontal,
   Flame,
   Clock,
+  CheckCircle,
+  ChevronDown,
 } from 'lucide-react';
 
 function JasmineFlowerSvg({ className }: { className: string }) {
@@ -45,16 +47,21 @@ export default function Storefront() {
   const [types, setTypes] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
 
-  // Left-side panel filters
+  // Left-side panel filters & Mobile/Tablet collapsible state
   const [selectedHighlight, setSelectedHighlight] = useState<HighlightFilter>('ALL');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [selectedColor, setSelectedColor] = useState<string>('ALL');
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   const [previewProduct, setPreviewProduct] = useState<any | null>(null);
   const [cart, setCart] = useState<any[]>([]);
   const [cartPulse, setCartPulse] = useState(false);
+
+  // Separate states for Cart Drawer (view all cart items) and Confirm Order Popup (customer details)
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+
   const [customer, setCustomer] = useState({ name: '', phone: '', address: '', event_date: '' });
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [lastOrderWaUrl, setLastOrderWaUrl] = useState('');
@@ -98,6 +105,13 @@ export default function Storefront() {
     }
   };
 
+  const activeFiltersCount = [
+    selectedHighlight !== 'ALL',
+    selectedCategory !== 'ALL',
+    selectedType !== 'ALL',
+    selectedColor !== 'ALL',
+  ].filter(Boolean).length;
+
   const availableTypes =
     selectedCategory === 'ALL'
       ? []
@@ -139,7 +153,6 @@ export default function Storefront() {
     setCartPulse(true);
     setTimeout(() => setCartPulse(false), 650);
     setPreviewProduct(null);
-    setIsCartOpen(true);
   };
 
   const updateQty = (id: string, delta: number) => {
@@ -150,6 +163,17 @@ export default function Storefront() {
     );
   };
 
+  const handleOpenConfirmOrderPopup = () => {
+    if (cart.length === 0) {
+      setIsCartOpen(true);
+      return;
+    }
+    setOrderSuccess(false);
+    setIsCartOpen(false);
+    setIsConfirmModalOpen(true);
+  };
+
+  const totalItemsCount = cart.reduce((a, b) => a + b.qty, 0);
   const totalAmount = cart.reduce((sum, item) => sum + Number(item.price) * item.qty, 0);
 
   const buildAdminWhatsAppUrl = (insertedOrder: any, orderItems: any[]) => {
@@ -280,7 +304,7 @@ export default function Storefront() {
   };
 
   return (
-    <main className="w-full px-4 sm:px-6 lg:px-8 pt-10 pb-12 relative">
+    <main className="w-full px-4 sm:px-6 lg:px-8 pt-10 pb-24 relative">
       {/* Falling Real Jasmine Flowers (Mallepuvvu) All Over the Site */}
       <div
         aria-hidden="true"
@@ -296,16 +320,31 @@ export default function Storefront() {
         <div className="absolute left-[94%] -top-10 anim-jasmine-8"><JasmineFlowerSvg className="w-5 h-5" /></div>
       </div>
 
-      {/* Floating Cart Button with Celebratory Pulse on Add */}
-      <button
-        onClick={() => setIsCartOpen(true)}
-        className={`zari-shimmer fixed bottom-6 right-6 z-40 bg-rose-900 text-white px-5 py-3 rounded-full shadow-lg flex items-center gap-2 hover:bg-rose-950 border border-amber-300/60 transition ${
-          cartPulse ? 'anim-cart-pulse' : ''
-        }`}
-      >
-        <ShoppingBag className="w-5 h-5 text-amber-200" />
-        <span className="font-semibold">Cart ({cart.reduce((a, b) => a + b.qty, 0)})</span>
-      </button>
+      {/* BOTTOM-RIGHT FLOATING ACTION BUTTONS: Cart + Confirm Order */}
+      <div className="fixed bottom-5 right-5 z-40 flex flex-col sm:flex-row items-end sm:items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setOrderSuccess(false);
+            setIsCartOpen(true);
+          }}
+          className={`zari-shimmer bg-rose-900 text-white px-5 py-3 rounded-full shadow-xl flex items-center gap-2 hover:bg-rose-950 border-2 border-amber-300/80 transition ${
+            cartPulse ? 'anim-cart-pulse' : ''
+          }`}
+        >
+          <ShoppingBag className="w-5 h-5 text-amber-200" />
+          <span className="font-bold text-sm">Cart ({totalItemsCount})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleOpenConfirmOrderPopup}
+          className="zari-shimmer bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-3 rounded-full shadow-xl flex items-center gap-2 border-2 border-amber-300/90 transition font-bold text-sm"
+        >
+          <CheckCircle className="w-5 h-5 text-amber-200" />
+          <span>Confirm Order</span>
+        </button>
+      </div>
 
       {/* Wedding Banner with Sacred Brass Deepam (Oil Lamps) */}
       <section className="mb-8 rounded-3xl border-2 border-amber-400/80 bg-gradient-to-r from-rose-950 via-rose-900 to-rose-950 p-5 md:p-7 shadow-xl overflow-hidden relative text-white">
@@ -342,7 +381,6 @@ export default function Storefront() {
               className="w-full max-w-xl h-auto drop-shadow-lg"
               aria-label="Animated South Indian wedding ceremony with bride and groom exchanging Poola Dandalu surrounded by family and guests"
             >
-              {/* Grand Mandapam Arch */}
               <path
                 d="M20 182 L20 50 Q210 2 400 50 L400 182"
                 fill="rgba(254, 243, 199, 0.08)"
@@ -350,7 +388,6 @@ export default function Storefront() {
                 strokeWidth="2.5"
                 strokeDasharray="6 4"
               />
-              {/* Hanging Marigold & Mango Leaf Toran on Arch */}
               <path d="M26 48 Q118 72 210 42 Q302 72 394 48" stroke="#22c55e" strokeWidth="2.5" fill="none" />
               <circle cx="70" cy="58" r="5" fill="#facc15" />
               <circle cx="120" cy="60" r="5" fill="#f97316" />
@@ -360,7 +397,6 @@ export default function Storefront() {
               <circle cx="300" cy="60" r="5" fill="#f97316" />
               <circle cx="350" cy="58" r="5" fill="#facc15" />
 
-              {/* Left Sacred Brass Deepam (Oil Lamp) */}
               <g>
                 <circle className="anim-diya-halo" cx="24" cy="148" r="12" fill="rgba(253, 224, 71, 0.38)" />
                 <path className="anim-diya-flame" d="M24 139 C20.5 144, 20.5 149, 24 152 C27.5 149, 27.5 144, 24 139 Z" fill="#fef08a" stroke="#f59e0b" strokeWidth="0.8" />
@@ -369,7 +405,6 @@ export default function Storefront() {
                 <path d="M17 182 L31 182 L28 176 L20 176 Z" fill="#fbbf24" />
               </g>
 
-              {/* Right Sacred Brass Deepam (Oil Lamp) */}
               <g>
                 <circle className="anim-diya-halo" cx="396" cy="148" r="12" fill="rgba(253, 224, 71, 0.38)" />
                 <path className="anim-diya-flame" d="M396 139 C392.5 144, 392.5 149, 396 152 C399.5 149, 399.5 144, 396 139 Z" fill="#fef08a" stroke="#f59e0b" strokeWidth="0.8" />
@@ -378,7 +413,6 @@ export default function Storefront() {
                 <path d="M389 182 L403 182 L400 176 L392 176 Z" fill="#fbbf24" />
               </g>
 
-              {/* Background Guests */}
               <g opacity="0.65" className="anim-guest-2">
                 <circle cx="114" cy="84" r="8.5" fill="#e5b887" />
                 <path d="M106 82 Q114 70 122 82" fill="#292524" />
@@ -390,7 +424,6 @@ export default function Storefront() {
                 <path d="M295 95 Q306 91 317 95 L319 145 L293 145 Z" fill="#2563eb" />
               </g>
 
-              {/* Left Guest 1: Elder Uncle / Father */}
               <g className="anim-guest-1">
                 <path d="M42 135 L64 135 L66 182 L40 182 Z" fill="#fef3c7" stroke="#d97706" strokeWidth="1" />
                 <path d="M41 102 Q53 97 65 102 L67 138 L39 138 Z" fill="#fde68a" />
@@ -400,7 +433,6 @@ export default function Storefront() {
                 <path d="M62 108 L76 96" stroke="#e5b887" strokeWidth="3.5" strokeLinecap="round" />
               </g>
 
-              {/* Left Guest 2: Aunt / Mother in Kanchipuram Silk Saree */}
               <g className="anim-guest-2">
                 <path d="M78 104 L100 104 L105 182 L73 182 Z" fill="#15803d" stroke="#fbbf24" strokeWidth="1.2" />
                 <path d="M79 105 L101 146" stroke="#f59e0b" strokeWidth="3" />
@@ -411,7 +443,6 @@ export default function Storefront() {
                 <path d="M97 112 L110 104" stroke="#f1c27d" strokeWidth="3.2" strokeLinecap="round" />
               </g>
 
-              {/* Right Guest 1: Sister / Friend in Magenta Silk Saree */}
               <g className="anim-guest-1">
                 <path d="M318 104 L340 104 L345 182 L313 182 Z" fill="#9333ea" stroke="#fbbf24" strokeWidth="1.2" />
                 <path d="M339 105 L317 146" stroke="#facc15" strokeWidth="3" />
@@ -422,7 +453,6 @@ export default function Storefront() {
                 <path d="M321 112 L308 104" stroke="#f5cba7" strokeWidth="3.2" strokeLinecap="round" />
               </g>
 
-              {/* Right Guest 2: Wedding Purohit (Priest) */}
               <g className="anim-guest-3">
                 <path d="M356 135 L378 135 L380 182 L354 182 Z" fill="#fffbeb" stroke="#f59e0b" strokeWidth="1" />
                 <path d="M355 102 Q367 97 379 102 L381 137 L353 137 Z" fill="#e5b887" />
@@ -433,7 +463,6 @@ export default function Storefront() {
                 <path d="M357 108 L344 96" stroke="#e5b887" strokeWidth="3.5" strokeLinecap="round" />
               </g>
 
-              {/* Showering Flower Petals & Golden Talambralu Rice */}
               <g>
                 <ellipse className="anim-petal-1" cx="165" cy="24" rx="4" ry="2.2" fill="#f43f5e" />
                 <ellipse className="anim-petal-2" cx="195" cy="18" rx="4.5" ry="2.2" fill="#facc15" />
@@ -445,7 +474,6 @@ export default function Storefront() {
                 <ellipse className="anim-petal-4" cx="268" cy="30" rx="2.5" ry="1.2" fill="#facc15" />
               </g>
 
-              {/* CENTER BRIDEGROOM */}
               <g className="anim-groom">
                 <path d="M136 132 L164 132 L168 182 L132 182 Z" fill="#fef3c7" stroke="#f59e0b" strokeWidth="1.5" />
                 <line x1="150" y1="134" x2="150" y2="182" stroke="#d97706" strokeWidth="1.5" />
@@ -460,7 +488,6 @@ export default function Storefront() {
                 <path className="anim-groom-arm" d="M162 102 L188 94" stroke="#f1c27d" strokeWidth="5" strokeLinecap="round" />
               </g>
 
-              {/* CENTER BRIDE */}
               <g className="anim-bride">
                 <path d="M254 96 L282 96 L290 182 L246 182 Z" fill="#e11d48" stroke="#fbbf24" strokeWidth="1.8" />
                 <rect x="247" y="172" width="42" height="9" fill="#f59e0b" />
@@ -475,21 +502,18 @@ export default function Storefront() {
                 <path className="anim-bride-arm" d="M256 104 L230 96" stroke="#f5cba7" strokeWidth="4.5" strokeLinecap="round" />
               </g>
 
-              {/* GROOM'S POOLA DANDA */}
               <g className="anim-danda-groom">
                 <path d="M166 92 Q180 128 194 92" fill="none" stroke="#facc15" strokeWidth="6" strokeLinecap="round" />
                 <path d="M166 92 Q180 128 194 92" fill="none" stroke="#f43f5e" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
                 <circle cx="180" cy="111" r="4.5" fill="#e11d48" stroke="#fef08a" strokeWidth="1.2" />
               </g>
 
-              {/* BRIDE'S POOLA DANDA */}
               <g className="anim-danda-bride">
                 <path d="M224 94 Q238 130 252 94" fill="none" stroke="#fef9c3" strokeWidth="6" strokeLinecap="round" />
                 <path d="M224 94 Q238 130 252 94" fill="none" stroke="#f97316" strokeWidth="3" strokeDasharray="3 5" strokeLinecap="round" />
                 <circle cx="238" cy="113" r="4.5" fill="#f97316" stroke="#fef9c3" strokeWidth="1.2" />
               </g>
 
-              {/* Mandapam Floor Base */}
               <rect x="16" y="182" width="388" height="6" rx="3" fill="#fbbf24" />
             </svg>
           </div>
@@ -564,181 +588,211 @@ export default function Storefront() {
         <div className="h-[1.5px] flex-1 bg-gradient-to-l from-transparent via-amber-500 to-rose-700" />
       </div>
 
-      {/* FULL-SCREEN SIDE-BY-SIDE LAYOUT: Left Sidebar (Collection Filters + Category / Type / Colour) + Wide Product Grid */}
+      {/* FULL-SCREEN SIDE-BY-SIDE LAYOUT: Collapsible Filters on Mobile/Tablet + Sticky Left Sidebar on Desktop */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT SIDE PANEL: Collection Filters, Categories, Type & Colour */}
-        <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-[116px] lg:max-h-[calc(100vh-135px)] lg:overflow-y-auto space-y-5 bg-amber-50/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 shadow-md">
-          {/* 1. COLLECTION FILTERS (Best Seller, Trending Now, New Arrivals) */}
-          <div>
-            <div className="flex items-center justify-between gap-1.5 mb-2.5">
-              <div className="flex items-center gap-1.5">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-rose-900" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950">
-                  Collection Filters
-                </h3>
-              </div>
-              {(selectedHighlight !== 'ALL' ||
-                selectedCategory !== 'ALL' ||
-                selectedType !== 'ALL' ||
-                selectedColor !== 'ALL') && (
-                <button
-                  onClick={handleResetAllFilters}
-                  className="text-[11px] font-bold text-rose-800 hover:underline"
-                >
-                  Clear
-                </button>
+        {/* LEFT SIDE PANEL (Collapsible on Mobile & Tablet < 1024px, Always Open on Desktop >= 1024px) */}
+        <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-[116px] lg:max-h-[calc(100vh-135px)] lg:overflow-y-auto bg-amber-50/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 shadow-md">
+          {/* Mobile & Tablet Collapsible Header Button */}
+          <button
+            type="button"
+            onClick={() => setIsMobileFiltersOpen((prev) => !prev)}
+            aria-expanded={isMobileFiltersOpen}
+            className="w-full flex items-center justify-between lg:hidden text-left"
+          >
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-rose-900" />
+              <span className="text-xs font-bold uppercase tracking-wider text-rose-950">
+                Collection &amp; Category Filters
+              </span>
+              {activeFiltersCount > 0 && (
+                <span className="bg-rose-900 text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  {activeFiltersCount} Active
+                </span>
               )}
             </div>
-
-            <div className="flex flex-col gap-1.5">
-              {[
-                { key: 'ALL' as HighlightFilter, label: 'All Collections', count: products.length },
-                {
-                  key: 'BEST_SELLER' as HighlightFilter,
-                  label: 'Best Seller',
-                  count: products.filter((p) => p.is_best_seller).length,
-                },
-                {
-                  key: 'TRENDING' as HighlightFilter,
-                  label: 'Trending Now',
-                  count: products.filter((p) => p.is_trending).length,
-                },
-                {
-                  key: 'NEW_ARRIVAL' as HighlightFilter,
-                  label: 'New Arrivals',
-                  count: products.filter((p) => p.is_new_arrival).length,
-                },
-              ].map((item) => (
-                <button
-                  key={item.key}
-                  onClick={() => {
-                    setSelectedHighlight(item.key);
-                    setSelectedColor('ALL');
-                  }}
-                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
-                    selectedHighlight === item.key
-                      ? 'bg-rose-900 text-white shadow-sm'
-                      : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                  }`}
-                >
-                  <span className="truncate pr-2">{item.label}</span>
-                  <span className="text-[11px] opacity-80 shrink-0">{item.count}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 2. CATEGORIES FILTER */}
-          <div className="pt-4 border-t border-amber-300/80">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2.5">
-              Categories
-            </h3>
-            <div className="flex flex-col gap-1.5">
-              <button
-                onClick={() => handleCategoryChange('ALL')}
-                className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
-                  selectedCategory === 'ALL'
-                    ? 'bg-rose-900 text-white shadow-sm'
-                    : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+            <div className="flex items-center gap-1 text-xs font-semibold text-rose-900">
+              <span>{isMobileFiltersOpen ? 'Hide' : 'Show'}</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  isMobileFiltersOpen ? 'rotate-180' : ''
                 }`}
-              >
-                <span>All Categories</span>
-                <span className="text-[11px] opacity-80">{products.length}</span>
-              </button>
+              />
+            </div>
+          </button>
 
-              {categories.map((cat) => {
-                const count = products.filter((p) => p.category_id === cat.id).length;
-                return (
+          {/* Filter Body: Collapsible on Mobile/Tablet, Always Visible on Desktop */}
+          <div
+            className={`${
+              isMobileFiltersOpen
+                ? 'block mt-4 pt-3 border-t border-amber-300/80'
+                : 'hidden'
+            } lg:block lg:mt-0 lg:pt-0 lg:border-t-0 space-y-5`}
+          >
+            <div>
+              <div className="flex items-center justify-between gap-1.5 mb-2.5">
+                <div className="flex items-center gap-1.5">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-rose-900 hidden lg:block" />
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950">
+                    Collection Filters
+                  </h3>
+                </div>
+                {activeFiltersCount > 0 && (
                   <button
-                    key={cat.id}
-                    onClick={() => handleCategoryChange(cat.id)}
+                    onClick={handleResetAllFilters}
+                    className="text-[11px] font-bold text-rose-800 hover:underline"
+                  >
+                    Clear All
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                {[
+                  { key: 'ALL' as HighlightFilter, label: 'All Collections', count: products.length },
+                  {
+                    key: 'BEST_SELLER' as HighlightFilter,
+                    label: 'Best Seller',
+                    count: products.filter((p) => p.is_best_seller).length,
+                  },
+                  {
+                    key: 'TRENDING' as HighlightFilter,
+                    label: 'Trending Now',
+                    count: products.filter((p) => p.is_trending).length,
+                  },
+                  {
+                    key: 'NEW_ARRIVAL' as HighlightFilter,
+                    label: 'New Arrivals',
+                    count: products.filter((p) => p.is_new_arrival).length,
+                  },
+                ].map((item) => (
+                  <button
+                    key={item.key}
+                    onClick={() => {
+                      setSelectedHighlight(item.key);
+                      setSelectedColor('ALL');
+                    }}
                     className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
-                      selectedCategory === cat.id
+                      selectedHighlight === item.key
                         ? 'bg-rose-900 text-white shadow-sm'
                         : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
                     }`}
                   >
-                    <span className="truncate pr-2">{cat.name}</span>
-                    <span className="text-[11px] opacity-80 shrink-0">{count}</span>
+                    <span className="truncate pr-2">{item.label}</span>
+                    <span className="text-[11px] opacity-80 shrink-0">{item.count}</span>
                   </button>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* 3. TYPE FILTER */}
-          {availableTypes.length > 0 && (
             <div className="pt-4 border-t border-amber-300/80">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
-                Filter by Type
+              <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2.5">
+                Categories
               </h3>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <button
-                  onClick={() => {
-                    setSelectedType('ALL');
-                    setSelectedColor('ALL');
-                  }}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                    selectedType === 'ALL'
-                      ? 'bg-rose-900 text-white'
+                  onClick={() => handleCategoryChange('ALL')}
+                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
+                    selectedCategory === 'ALL'
+                      ? 'bg-rose-900 text-white shadow-sm'
                       : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
                   }`}
                 >
-                  All Types
+                  <span>All Categories</span>
+                  <span className="text-[11px] opacity-80">{products.length}</span>
                 </button>
-                {availableTypes.map((type) => (
+
+                {categories.map((cat) => {
+                  const count = products.filter((p) => p.category_id === cat.id).length;
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => handleCategoryChange(cat.id)}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
+                        selectedCategory === cat.id
+                          ? 'bg-rose-900 text-white shadow-sm'
+                          : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+                      }`}
+                    >
+                      <span className="truncate pr-2">{cat.name}</span>
+                      <span className="text-[11px] opacity-80 shrink-0">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {availableTypes.length > 0 && (
+              <div className="pt-4 border-t border-amber-300/80">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
+                  Filter by Type
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
                   <button
-                    key={type.id}
                     onClick={() => {
-                      setSelectedType(type.id);
+                      setSelectedType('ALL');
                       setSelectedColor('ALL');
                     }}
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                      selectedType === type.id
+                      selectedType === 'ALL'
                         ? 'bg-rose-900 text-white'
                         : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
                     }`}
                   >
-                    {type.name}
+                    All Types
                   </button>
-                ))}
+                  {availableTypes.map((type) => (
+                    <button
+                      key={type.id}
+                      onClick={() => {
+                        setSelectedType(type.id);
+                        setSelectedColor('ALL');
+                      }}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
+                        selectedType === type.id
+                          ? 'bg-rose-900 text-white'
+                          : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+                      }`}
+                    >
+                      {type.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* 4. COLOUR FILTER */}
-          {availableColors.length > 0 && (
-            <div className="pt-4 border-t border-amber-300/80">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
-                Filter by Colour
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  onClick={() => setSelectedColor('ALL')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                    selectedColor === 'ALL'
-                      ? 'bg-rose-900 text-white'
-                      : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                  }`}
-                >
-                  All Colours
-                </button>
-                {availableColors.map((colorName) => (
+            {availableColors.length > 0 && (
+              <div className="pt-4 border-t border-amber-300/80">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
+                  Filter by Colour
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
                   <button
-                    key={colorName}
-                    onClick={() => setSelectedColor(colorName)}
+                    onClick={() => setSelectedColor('ALL')}
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                      selectedColor.toLowerCase() === colorName.toLowerCase()
+                      selectedColor === 'ALL'
                         ? 'bg-rose-900 text-white'
                         : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
                     }`}
                   >
-                    {colorName}
+                    All Colours
                   </button>
-                ))}
+                  {availableColors.map((colorName) => (
+                    <button
+                      key={colorName}
+                      onClick={() => setSelectedColor(colorName)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
+                        selectedColor.toLowerCase() === colorName.toLowerCase()
+                          ? 'bg-rose-900 text-white'
+                          : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+                      }`}
+                    >
+                      {colorName}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </aside>
 
         {/* RIGHT WIDE AREA: Full-Width Product Photo Grid */}
@@ -754,10 +808,7 @@ export default function Storefront() {
                 ({filteredProducts.length} {filteredProducts.length === 1 ? 'item' : 'items'})
               </span>
             </div>
-            {(selectedHighlight !== 'ALL' ||
-              selectedCategory !== 'ALL' ||
-              selectedType !== 'ALL' ||
-              selectedColor !== 'ALL') && (
+            {activeFiltersCount > 0 && (
               <button
                 onClick={handleResetAllFilters}
                 className="text-xs font-semibold text-rose-900 underline hover:text-rose-700"
@@ -949,7 +1000,7 @@ export default function Storefront() {
         </div>
       )}
 
-      {/* Shopping Cart & WhatsApp Order Drawer */}
+      {/* 1. CART DRAWER: View All Cart Items + "Confirm Order" Button Inside */}
       {isCartOpen && (
         <div
           onClick={() => setIsCartOpen(false)}
@@ -962,11 +1013,113 @@ export default function Storefront() {
             <div className="p-5 bg-rose-950 text-amber-100 flex items-center justify-between border-b border-amber-400">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="w-5 h-5 text-amber-300" />
-                <h2 className="font-serif font-bold text-lg">Your Floral Cart</h2>
+                <h2 className="font-serif font-bold text-lg">
+                  Your Cart ({totalItemsCount} {totalItemsCount === 1 ? 'Item' : 'Items'})
+                </h2>
+              </div>
+              <button
+                onClick={() => setIsCartOpen(false)}
+                className="p-1 rounded-lg hover:bg-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-3">
+              {cart.length === 0 ? (
+                <div className="text-center py-16 text-stone-600">
+                  <ShoppingBag className="w-10 h-10 text-amber-500 mx-auto mb-2 opacity-70" />
+                  <p className="font-semibold text-stone-800">Your cart is empty.</p>
+                  <p className="text-xs mt-1">
+                    Add any Poola Jada, Dandalu, or Addutera design to view it here.
+                  </p>
+                </div>
+              ) : (
+                cart.map((item) => (
+                  <div
+                    key={item.id}
+                    className="bg-white p-3.5 rounded-xl border border-amber-300 flex items-center gap-3 shadow-xs"
+                  >
+                    <img
+                      src={item.photo_url}
+                      alt={item.name}
+                      className="w-16 h-16 rounded-lg object-cover bg-amber-50 shrink-0 border border-amber-200"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-sm text-stone-900 truncate">
+                        {item.name}
+                      </h4>
+                      {(item.product_types?.name || item.color) && (
+                        <p className="text-[11px] text-stone-500 truncate">
+                          {[item.product_types?.name, item.color].filter(Boolean).join(' • ')}
+                        </p>
+                      )}
+                      <p className="text-xs text-rose-900 font-bold mt-1">
+                        ₹{item.price} × {item.qty} = ₹{(Number(item.price) * item.qty).toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => updateQty(item.id, -1)}
+                        className="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-rose-950"
+                        title="Decrease Quantity"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-xs font-bold w-5 text-center">{item.qty}</span>
+                      <button
+                        onClick={() => updateQty(item.id, 1)}
+                        className="p-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-rose-950"
+                        title="Increase Quantity"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {cart.length > 0 && (
+              <div className="p-5 bg-white border-t-2 border-amber-300 space-y-3">
+                <div className="flex items-center justify-between font-bold text-base text-rose-950">
+                  <span>Grand Total ({totalItemsCount} items)</span>
+                  <span className="text-xl">₹{totalAmount.toLocaleString('en-IN')}</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleOpenConfirmOrderPopup}
+                  className="zari-shimmer w-full bg-emerald-700 hover:bg-emerald-800 text-white py-3.5 rounded-xl font-bold text-sm shadow-md flex items-center justify-center gap-2 transition"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  Confirm Order
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 2. CONFIRM ORDER POPUP MODAL: Customer Delivery Details + Order Submission */}
+      {isConfirmModalOpen && (
+        <div
+          onClick={() => setIsConfirmModalOpen(false)}
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-amber-50 w-full max-w-lg rounded-3xl border-2 border-amber-400 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+          >
+            {/* Modal Header */}
+            <div className="p-5 bg-rose-950 text-amber-100 flex items-center justify-between border-b border-amber-400">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-5 h-5 text-amber-300" />
+                <h2 className="font-serif font-bold text-lg">Confirm Your Floral Order</h2>
               </div>
               <button
                 onClick={() => {
-                  setIsCartOpen(false);
+                  setIsConfirmModalOpen(false);
                   setOrderSuccess(false);
                 }}
                 className="p-1 rounded-lg hover:bg-white/10"
@@ -975,90 +1128,111 @@ export default function Storefront() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+            <div className="p-5 overflow-y-auto space-y-4">
               {orderSuccess ? (
                 <div className="bg-white p-6 rounded-2xl border-2 border-emerald-400 text-center space-y-3">
                   <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
                   <h3 className="text-lg font-bold text-stone-900">
-                    Order Placed Successfully!
+                    Order Confirmed &amp; Placed!
                   </h3>
                   <p className="text-xs text-stone-600">
-                    Thank you for ordering with {siteSettings?.store_name || 'Sree Poola Jada'}. We will confirm your order shortly.
+                    Thank you for ordering with {siteSettings?.store_name || 'Sree Poola Jada'}. We will contact you shortly to confirm delivery details.
                   </p>
                   {lastOrderWaUrl && (
                     <a
                       href={lastOrderWaUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold"
+                      className="inline-flex items-center justify-center gap-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl text-xs font-bold shadow"
                     >
                       <Share2 className="w-4 h-4" /> Send Order Details on WhatsApp
                     </a>
                   )}
-                </div>
-              ) : cart.length === 0 ? (
-                <div className="text-center py-16 text-stone-600">
-                  <p className="font-medium">Your cart is empty.</p>
-                  <p className="text-xs mt-1">Select any Poola Jada, Dandalu, or Addutera to begin.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsConfirmModalOpen(false);
+                      setOrderSuccess(false);
+                    }}
+                    className="w-full py-2 text-xs font-semibold text-stone-600 hover:text-stone-900"
+                  >
+                    Continue Browsing
+                  </button>
                 </div>
               ) : (
                 <>
-                  <div className="space-y-3">
-                    {cart.map((item) => (
-                      <div
-                        key={item.id}
-                        className="bg-white p-3 rounded-xl border border-amber-300 flex items-center gap-3"
+                  {/* Compact Order Summary Strip */}
+                  <div className="bg-white p-3.5 rounded-2xl border border-amber-300 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold uppercase tracking-wider text-rose-950">
+                        Order Summary ({totalItemsCount} {totalItemsCount === 1 ? 'Item' : 'Items'})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsConfirmModalOpen(false);
+                          setIsCartOpen(true);
+                        }}
+                        className="text-xs font-semibold text-rose-800 underline hover:text-rose-950"
                       >
-                        <img
-                          src={item.photo_url}
-                          alt={item.name}
-                          className="w-14 h-14 rounded-lg object-cover bg-amber-50 shrink-0"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-sm text-stone-900 truncate">
-                            {item.name}
-                          </h4>
-                          <p className="text-xs text-rose-900 font-semibold">
-                            ₹{item.price} × {item.qty} = ₹{Number(item.price) * item.qty}
-                          </p>
+                        Edit Cart Items
+                      </button>
+                    </div>
+                    <div className="max-h-28 overflow-y-auto divide-y divide-amber-100 text-xs">
+                      {cart.map((item) => (
+                        <div key={item.id} className="py-1.5 flex justify-between gap-2">
+                          <span className="text-stone-800 font-medium truncate">
+                            {item.name} × {item.qty}
+                          </span>
+                          <span className="font-bold text-rose-950 shrink-0">
+                            ₹{(Number(item.price) * item.qty).toLocaleString('en-IN')}
+                          </span>
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => updateQty(item.id, -1)}
-                            className="p-1 rounded bg-amber-100 hover:bg-amber-200"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <span className="text-xs font-bold w-5 text-center">{item.qty}</span>
-                          <button
-                            onClick={() => updateQty(item.id, 1)}
-                            className="p-1 rounded bg-amber-100 hover:bg-amber-200"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
+                    <div className="pt-2 border-t border-amber-200 flex justify-between items-center font-bold text-sm text-rose-950">
+                      <span>Total Payable</span>
+                      <span className="text-base">₹{totalAmount.toLocaleString('en-IN')}</span>
+                    </div>
                   </div>
 
-                  <form onSubmit={placeOrder} className="bg-white p-4 rounded-2xl border border-amber-300 space-y-3">
-                    <h3 className="font-bold text-sm text-rose-950">Delivery &amp; Event Details</h3>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Your Full Name *"
-                      value={customer.name}
-                      onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
-                      className="w-full border border-stone-300 p-2.5 rounded-lg text-sm"
-                    />
-                    <input
-                      type="tel"
-                      required
-                      placeholder="WhatsApp / Mobile Number *"
-                      value={customer.phone}
-                      onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                      className="w-full border border-stone-300 p-2.5 rounded-lg text-sm"
-                    />
+                  {/* Customer Details Form */}
+                  <form
+                    onSubmit={placeOrder}
+                    className="bg-white p-4 rounded-2xl border border-amber-300 space-y-3"
+                  >
+                    <h3 className="font-bold text-sm text-rose-950">
+                      Enter Delivery &amp; Event Details
+                    </h3>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                        Full Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Enter your name"
+                        value={customer.name}
+                        onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
+                        className="w-full border border-stone-300 p-2.5 rounded-lg text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                        WhatsApp / Mobile Number *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="Enter 10-digit mobile number"
+                        value={customer.phone}
+                        onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                        className="w-full border border-stone-300 p-2.5 rounded-lg text-sm"
+                      />
+                    </div>
+
                     <div>
                       <label className="block text-[11px] font-semibold text-stone-600 mb-1">
                         Event / Wedding Date (Optional)
@@ -1070,26 +1244,29 @@ export default function Storefront() {
                         className="w-full border border-stone-300 p-2.5 rounded-lg text-sm"
                       />
                     </div>
-                    <textarea
-                      required
-                      rows={2}
-                      placeholder="Full Delivery Address *"
-                      value={customer.address}
-                      onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
-                      className="w-full border border-stone-300 p-2.5 rounded-lg text-sm"
-                    />
 
-                    <div className="pt-2 border-t border-amber-200 flex items-center justify-between font-bold text-base text-rose-950">
-                      <span>Grand Total</span>
-                      <span>₹{totalAmount.toLocaleString('en-IN')}</span>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                        Full Delivery Address *
+                      </label>
+                      <textarea
+                        required
+                        rows={2}
+                        placeholder="House/Flat No, Street, Area, Landmark"
+                        value={customer.address}
+                        onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
+                        className="w-full border border-stone-300 p-2.5 rounded-lg text-sm"
+                      />
                     </div>
 
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full bg-rose-900 hover:bg-rose-950 text-amber-100 py-3 rounded-xl font-bold text-sm shadow transition disabled:opacity-50"
+                      className="zari-shimmer w-full bg-rose-900 hover:bg-rose-950 text-amber-100 py-3.5 rounded-xl font-bold text-sm shadow-md transition disabled:opacity-50"
                     >
-                      {submitting ? 'Placing Order...' : 'Place Order & Share on WhatsApp'}
+                      {submitting
+                        ? 'Confirming Order...'
+                        : `Place Order (₹${totalAmount.toLocaleString('en-IN')}) & Share on WhatsApp`}
                     </button>
                   </form>
                 </>
