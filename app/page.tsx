@@ -359,20 +359,7 @@ export default function Storefront() {
             <p className="text-xs md:text-sm text-amber-100/85 leading-relaxed">
               Fresh jasmine, fragrant roses, lotus &amp; marigold garlands woven with love for your auspicious wedding moments.
             </p>
-            <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5">
-              <button
-                onClick={() => selectCategoryByName('poola dandalu')}
-                className="zari-shimmer bg-amber-400 text-rose-950 hover:bg-amber-300 px-4 py-2 rounded-xl text-xs font-bold shadow transition"
-              >
-                Explore Poola Dandalu
-              </button>
-              <button
-                onClick={() => selectCategoryByName('poola jada')}
-                className="zari-shimmer bg-white/15 hover:bg-white/25 border border-amber-200/40 text-amber-100 px-4 py-2 rounded-xl text-xs font-semibold transition"
-              >
-                Explore Poola Jada
-              </button>
-            </div>
+           
           </div>
 
           <div className="md:col-span-7 flex justify-center">
