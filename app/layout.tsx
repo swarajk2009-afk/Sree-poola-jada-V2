@@ -47,11 +47,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
               <a href="/" className="flex items-center gap-3.5">
                 {settings?.logo_url && (
-                  <img
-                    src={settings.logo_url}
-                    alt={settings.store_name}
-                    className="h-12 w-12 object-cover rounded-full bg-white/95 p-0.5 shadow-sm ring-2 ring-amber-300/60"
-                  />
+                  <div className="h-14 w-14 aspect-square rounded-full overflow-hidden bg-white p-0.5 shadow-md ring-2 ring-amber-300 shrink-0">
+                    <img
+                      src={settings.logo_url}
+                      alt={settings.store_name || 'Sree Poola Jada'}
+                      className="h-full w-full object-cover rounded-full"
+                    />
+                  </div>
                 )}
                 <div className="bg-rose-950/75 backdrop-blur-[2px] px-3 py-1 rounded-lg">
                   <span className="text-2xl font-serif font-bold text-amber-200 block leading-tight drop-shadow">

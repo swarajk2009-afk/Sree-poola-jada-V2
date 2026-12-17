@@ -47,6 +47,9 @@ export default function AdminDashboard() {
     color: '',
     name: '',
     price: '',
+    is_best_seller: false,
+    is_trending: false,
+    is_new_arrival: false,
   });
   const [productFile, setProductFile] = useState<File | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -69,6 +72,9 @@ export default function AdminDashboard() {
     color: '',
     name: '',
     price: '',
+    is_best_seller: false,
+    is_trending: false,
+    is_new_arrival: false,
   });
   const [editFile, setEditFile] = useState<File | null>(null);
 
@@ -246,9 +252,21 @@ export default function AdminDashboard() {
         name: productForm.name.trim(),
         price: parseFloat(productForm.price),
         photo_url,
+        is_best_seller: productForm.is_best_seller,
+        is_trending: productForm.is_trending,
+        is_new_arrival: productForm.is_new_arrival,
       });
       if (error) throw error;
-      setProductForm({ category_id: '', type_id: '', color: '', name: '', price: '' });
+      setProductForm({
+        category_id: '',
+        type_id: '',
+        color: '',
+        name: '',
+        price: '',
+        is_best_seller: false,
+        is_trending: false,
+        is_new_arrival: false,
+      });
       setProductFile(null);
       setProductImageError('');
       await fetchAdminData();
@@ -268,6 +286,9 @@ export default function AdminDashboard() {
       color: product.color || '',
       name: product.name || '',
       price: String(product.price ?? ''),
+      is_best_seller: Boolean(product.is_best_seller),
+      is_trending: Boolean(product.is_trending),
+      is_new_arrival: Boolean(product.is_new_arrival),
     });
     setEditFile(null);
     setEditImageError('');
@@ -293,6 +314,9 @@ export default function AdminDashboard() {
           name: editForm.name.trim(),
           price: parseFloat(editForm.price),
           photo_url,
+          is_best_seller: editForm.is_best_seller,
+          is_trending: editForm.is_trending,
+          is_new_arrival: editForm.is_new_arrival,
         })
         .eq('id', editingProduct.id);
 
@@ -349,17 +373,17 @@ export default function AdminDashboard() {
 
     const worksheet = XLSX.utils.json_to_sheet(rows);
     worksheet['!cols'] = [
-      { wch: 36 }, // Order_ID
-      { wch: 14 }, // Order_Number
-      { wch: 14 }, // Order_Date
-      { wch: 22 }, // Customer_Name
-      { wch: 16 }, // Customer_Phone
-      { wch: 32 }, // Delivery_Address
-      { wch: 14 }, // Event_Date
-      { wch: 45 }, // Items_Summary
-      { wch: 14 }, // Total_Amount
-      { wch: 14 }, // Status
-      { wch: 30 }, // Items_JSON
+      { wch: 36 },
+      { wch: 14 },
+      { wch: 14 },
+      { wch: 22 },
+      { wch: 16 },
+      { wch: 32 },
+      { wch: 14 },
+      { wch: 45 },
+      { wch: 14 },
+      { wch: 14 },
+      { wch: 30 },
     ];
 
     const workbook = XLSX.utils.book_new();
@@ -595,9 +619,15 @@ export default function AdminDashboard() {
     const logoImg = await loadImageSafe(siteSettings?.logo_url || '');
     let textStartX = 40;
     if (logoImg) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(82, 78, 44, 0, Math.PI * 2);
+      ctx.closePath();
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(36, 32, 92, 92);
-      ctx.drawImage(logoImg, 40, 36, 84, 84);
+      ctx.fill();
+      ctx.clip();
+      ctx.drawImage(logoImg, 38, 34, 88, 88);
+      ctx.restore();
       textStartX = 148;
     }
 
@@ -789,7 +819,6 @@ export default function AdminDashboard() {
     window.open(waUrl, '_blank');
   };
 
-  // --- Status Change Handler: Saves Status + Downloads Photo Invoice + Opens Customer WhatsApp ---
   const updateOrderStatus = async (id: string, status: string, openWhatsApp = true) => {
     const { data, error } = await supabase
       .from('orders')
@@ -888,8 +917,23 @@ export default function AdminDashboard() {
         }
       `}</style>
 
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-rose-950">Admin Control Panel</h1>
+      {/* Top Admin Header with Round Logo */}
+      <div className="flex justify-between items-center bg-white p-4 rounded-2xl border border-amber-200 shadow-xs">
+        <div className="flex items-center gap-3">
+          {siteSettings?.logo_url && (
+            <div className="h-12 w-12 aspect-square rounded-full overflow-hidden border-2 border-amber-500 shrink-0">
+              <img
+                src={siteSettings.logo_url}
+                alt="Store Logo"
+                className="h-full w-full object-cover rounded-full"
+              />
+            </div>
+          )}
+          <div>
+            <h1 className="text-xl md:text-2xl font-bold text-rose-950">Admin Control Panel</h1>
+            <p className="text-xs text-stone-500">Manage catalog, featured collections, orders &amp; invoices</p>
+          </div>
+        </div>
         <button
           onClick={() => {
             supabase.auth.signOut();
@@ -941,310 +985,59 @@ export default function AdminDashboard() {
               required
             />
           </div>
+
           <div className="md:col-span-3">
             <label className="block text-xs font-semibold text-stone-600 mb-1">
               Shop Phone Number
             </label>
             <input
-              type="tel"
               placeholder="e.g. +91 98765 43210"
               value={storePhone}
               onChange={(e) => setStorePhone(e.target.value)}
               className="w-full border p-2.5 rounded-lg text-sm"
             />
           </div>
+
           <div className="md:col-span-3">
             <label className="block text-xs font-semibold text-stone-600 mb-1">
               Google Maps Link (Optional)
             </label>
             <input
-              type="url"
-              placeholder="https://maps.google.com/..."
+              placeholder="https://maps.app.goo.gl/..."
               value={mapUrl}
               onChange={(e) => setMapUrl(e.target.value)}
               className="w-full border p-2.5 rounded-lg text-sm"
             />
           </div>
+
           <div className="md:col-span-2">
             <button
               type="submit"
               disabled={loading}
               className="w-full bg-rose-900 text-white py-2.5 px-4 rounded-lg text-sm font-semibold hover:bg-rose-950"
             >
-              Save Details
+              Save Header
             </button>
           </div>
         </form>
       </section>
 
-      {/* Create Customer Bill & Generate Invoice */}
-      <section className="bg-white p-6 rounded-2xl border-2 border-amber-400 shadow-sm space-y-5">
-        <div className="flex items-center justify-between border-b pb-3">
-          <div>
-            <h2 className="font-bold text-lg text-rose-950 flex items-center gap-2">
-              <FileText className="w-5 h-5 text-rose-800" />
-              Create Customer Bill &amp; Generate Photo Invoice
-            </h2>
-            <p className="text-xs text-stone-500">
-              Submit a new customer order/bill to generate a photo invoice and share directly via WhatsApp.
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmitBill} className="space-y-5">
-          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
-            <input
-              required
-              placeholder="Customer Name *"
-              value={billCustomer.name}
-              onChange={(e) => setBillCustomer({ ...billCustomer, name: e.target.value })}
-              className="border p-2.5 rounded-lg text-sm"
-            />
-            <input
-              required
-              placeholder="WhatsApp / Phone Number *"
-              value={billCustomer.phone}
-              onChange={(e) => setBillCustomer({ ...billCustomer, phone: e.target.value })}
-              className="border p-2.5 rounded-lg text-sm"
-            />
-            <input
-              type="date"
-              title="Event / Delivery Date"
-              value={billCustomer.event_date}
-              onChange={(e) => setBillCustomer({ ...billCustomer, event_date: e.target.value })}
-              className="border p-2.5 rounded-lg text-sm"
-            />
-            <input
-              required
-              placeholder="Delivery Address / City *"
-              value={billCustomer.address}
-              onChange={(e) => setBillCustomer({ ...billCustomer, address: e.target.value })}
-              className="border p-2.5 rounded-lg text-sm"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
-            <select
-              value={selectedBillProductId}
-              onChange={(e) => setSelectedBillProductId(e.target.value)}
-              className="flex-1 min-w-[220px] border bg-white p-2.5 rounded-lg text-sm"
-            >
-              <option value="">-- Select Poola Jada / Item from Catalog --</option>
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.categories?.name}{p.color ? ` • ${p.color}` : ''}) — ₹{p.price}
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="number"
-              min={1}
-              value={selectedBillQty}
-              onChange={(e) => setSelectedBillQty(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-20 border bg-white p-2.5 rounded-lg text-sm text-center"
-              placeholder="Qty"
-            />
-
-            <button
-              type="button"
-              onClick={addItemToBill}
-              className="bg-stone-900 text-white px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-1.5 hover:bg-stone-800"
-            >
-              <Plus className="w-4 h-4" /> Add Item
-            </button>
-          </div>
-
-          {billItems.length > 0 && (
-            <div className="border rounded-xl overflow-hidden">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-stone-50 border-b">
-                  <tr>
-                    <th className="p-3">Photo</th>
-                    <th className="p-3">Item</th>
-                    <th className="p-3">Price</th>
-                    <th className="p-3">Qty</th>
-                    <th className="p-3">Subtotal</th>
-                    <th className="p-3"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {billItems.map((item) => (
-                    <tr key={item.product_id}>
-                      <td className="p-2.5">
-                        {item.photo_url && (
-                          <img
-                            src={item.photo_url}
-                            alt={item.name}
-                            className="w-12 h-12 rounded-lg object-cover border"
-                          />
-                        )}
-                      </td>
-                      <td className="p-2.5 font-medium">
-                        {item.name}
-                        {item.type_name && (
-                          <span className="block text-xs text-stone-500">{item.type_name}</span>
-                        )}
-                      </td>
-                      <td className="p-2.5">₹{item.price}</td>
-                      <td className="p-2.5">{item.qty}</td>
-                      <td className="p-2.5 font-bold">₹{item.price * item.qty}</td>
-                      <td className="p-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => removeBillItem(item.product_id)}
-                          className="text-red-600 hover:text-red-800 p-1"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="bg-rose-50 px-4 py-3 flex flex-wrap items-center justify-between gap-4 border-t">
-                <div className="text-lg font-extrabold text-rose-950">
-                  Total Bill Amount: ₹{billTotal}
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="bg-rose-900 text-white px-6 py-2.5 rounded-xl font-semibold text-sm hover:bg-rose-950 shadow"
-                >
-                  {loading ? 'Generating...' : 'Submit Bill & Generate Invoice'}
-                </button>
+      {/* Brand Logo Uploader (Round Preview) + Category & Type Builders */}
+      <div className="grid md:grid-cols-3 gap-6">
+        <form onSubmit={handleUpdateLogo} className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+          <h2 className="font-bold text-rose-900">1. Brand Logo (Round)</h2>
+          {siteSettings?.logo_url && (
+            <div className="flex items-center gap-3">
+              <div className="h-16 w-16 aspect-square rounded-full overflow-hidden border-2 border-amber-400 shadow-xs shrink-0">
+                <img
+                  src={siteSettings.logo_url}
+                  alt="Current Logo"
+                  className="h-full w-full object-cover rounded-full"
+                />
               </div>
+              <span className="text-xs text-stone-500">Circular logo preview</span>
             </div>
           )}
-        </form>
-      </section>
-
-      {/* Customer Orders & Invoices Table with Excel Export & Excel Import */}
-      <div className="bg-white p-6 rounded-2xl border shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 className="font-bold text-lg text-rose-950">
-              Customer Orders &amp; Invoices ({orders.length})
-            </h2>
-            <p className="text-xs text-stone-500">
-              Changing status automatically downloads the Photo Invoice PNG &amp; opens the customer&apos;s WhatsApp chat.
-            </p>
-          </div>
-
-          {/* Excel Export & Import Buttons */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <input
-              ref={excelImportRef}
-              type="file"
-              accept=".xlsx,.xls,.csv"
-              onChange={handleImportOrdersExcel}
-              className="hidden"
-            />
-            <button
-              type="button"
-              disabled={importingExcel}
-              onClick={() => excelImportRef.current?.click()}
-              className="inline-flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 px-3.5 py-2 rounded-lg text-xs font-bold transition"
-            >
-              <Upload className="w-4 h-4" />
-              {importingExcel ? 'Importing...' : 'Import Excel (.xlsx)'}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportOrdersExcel}
-              className="inline-flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-lg text-xs font-bold shadow-sm transition"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Export Excel (.xlsx)
-            </button>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-stone-50">
-              <tr>
-                <th className="p-3">Order #</th>
-                <th className="p-3">Customer</th>
-                <th className="p-3">Event Date</th>
-                <th className="p-3">Items</th>
-                <th className="p-3">Total</th>
-                <th className="p-3">Status (Opens WhatsApp)</th>
-                <th className="p-3 text-right">Invoice &amp; Share</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {orders.map((ord) => (
-                <tr key={ord.id}>
-                  <td className="p-3 font-semibold">
-                    #{ord.order_number || ord.id.slice(0, 6).toUpperCase()}
-                  </td>
-                  <td className="p-3">
-                    <div className="font-medium">{ord.customer_name}</div>
-                    <div className="text-xs text-stone-500">{ord.customer_phone}</div>
-                    <div className="text-xs text-stone-500">{ord.delivery_address}</div>
-                  </td>
-                  <td className="p-3">{ord.event_date || '-'}</td>
-                  <td className="p-3">
-                    {ord.items?.map((i: any, idx: number) => (
-                      <div key={idx} className="flex items-center gap-2 mb-1">
-                        {resolveItemPhoto(i) && (
-                          <img
-                            src={resolveItemPhoto(i)}
-                            alt={i.name}
-                            className="w-8 h-8 rounded object-cover border"
-                          />
-                        )}
-                        <span>
-                          {i.name} {i.type_name ? `(${i.type_name})` : ''} × {i.qty}
-                        </span>
-                      </div>
-                    ))}
-                  </td>
-                  <td className="p-3 font-bold">₹{ord.total_amount}</td>
-                  <td className="p-3">
-                    <select
-                      value={ord.status}
-                      onChange={(e) => updateOrderStatus(ord.id, e.target.value, true)}
-                      className={`border rounded-lg p-1.5 text-xs font-semibold cursor-pointer ${getStatusBadgeClasses(ord.status)}`}
-                    >
-                      {['Pending', 'Confirmed', 'Dispatched', 'Delivered', 'Cancelled'].map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="p-3 text-right space-x-2 whitespace-nowrap">
-                    <button
-                      onClick={() => setActiveInvoice(ord)}
-                      className="inline-flex items-center gap-1 bg-amber-100 hover:bg-amber-200 text-amber-950 px-3 py-1.5 rounded-lg text-xs font-semibold"
-                    >
-                      <FileText className="w-3.5 h-3.5" /> Invoice
-                    </button>
-                    <button
-                      onClick={() => handleConfirmAndShareWhatsApp(ord)}
-                      className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold"
-                    >
-                      <Share2 className="w-3.5 h-3.5" />
-                      {ord.status === 'Pending' ? 'Confirm & Share' : 'Share Update'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* 1. Store Logo, 2. Add Category, 3. Add Type */}
-      <div className="grid md:grid-cols-3 gap-6">
-        <form onSubmit={handleUpdateLogo} className="bg-white p-5 rounded-xl border space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-bold">1. Store Logo</h2>
-            <span className="text-[11px] font-semibold text-stone-500">Max 10 MB</span>
-          </div>
           <input
             type="file"
             accept="image/*"
@@ -1254,41 +1047,36 @@ export default function AdminDashboard() {
               if (!valid) e.target.value = '';
             }}
             className="text-sm w-full"
-            required
           />
-          {logoError && (
-            <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg p-2">
-              {logoError}
-            </p>
-          )}
+          {logoError && <p className="text-xs text-red-600 font-medium">{logoError}</p>}
           <button
             disabled={loading}
-            className="w-full bg-stone-900 text-white py-2 rounded-lg text-sm hover:bg-stone-800"
+            className="w-full bg-amber-600 text-white py-2 rounded-lg text-sm font-semibold hover:bg-amber-700"
           >
-            {loading ? 'Uploading...' : 'Upload & Update Logo'}
+            Update Logo
           </button>
         </form>
 
-        <form onSubmit={handleAddCategory} className="bg-white p-5 rounded-xl border space-y-3">
-          <h2 className="font-bold">2. Add Category ({categories.length})</h2>
+        <form onSubmit={handleAddCategory} className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+          <h2 className="font-bold text-rose-900">2. Add Category</h2>
           <input
-            placeholder="e.g. Bridal Poola Jada"
+            placeholder="e.g. Poola Jada, Poola Dandalu, Addutera"
             value={newCatName}
             onChange={(e) => setNewCatName(e.target.value)}
-            className="w-full border p-2 rounded-lg text-sm"
+            className="w-full border p-2.5 rounded-lg text-sm"
             required
           />
-          <button className="w-full bg-stone-900 text-white py-2 rounded-lg text-sm hover:bg-stone-800">
+          <button className="w-full bg-rose-900 text-white py-2 rounded-lg text-sm font-semibold hover:bg-rose-950">
             Add Category
           </button>
         </form>
 
-        <form onSubmit={handleAddType} className="bg-white p-5 rounded-xl border space-y-3">
-          <h2 className="font-bold">3. Add Filter Type to Category ({types.length})</h2>
+        <form onSubmit={handleAddType} className="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+          <h2 className="font-bold text-rose-900">3. Add Filter Type</h2>
           <select
             value={newType.category_id}
             onChange={(e) => setNewType({ ...newType, category_id: e.target.value })}
-            className="w-full border p-2 rounded-lg text-sm"
+            className="w-full border p-2.5 rounded-lg text-sm bg-white"
             required
           >
             <option value="">Select Category</option>
@@ -1299,200 +1087,267 @@ export default function AdminDashboard() {
             ))}
           </select>
           <input
-            placeholder="e.g. Fresh Jasmine / Artificial"
+            placeholder="e.g. Bridal, Muhurtham, Reception"
             value={newType.name}
             onChange={(e) => setNewType({ ...newType, name: e.target.value })}
-            className="w-full border p-2 rounded-lg text-sm"
+            className="w-full border p-2.5 rounded-lg text-sm"
             required
           />
-          <button className="w-full bg-stone-900 text-white py-2 rounded-lg text-sm hover:bg-stone-800">
+          <button className="w-full bg-rose-900 text-white py-2 rounded-lg text-sm font-semibold hover:bg-rose-950">
             Add Type
           </button>
         </form>
       </div>
 
-      {/* 4. Add New Product */}
-      <form onSubmit={handleAddProduct} className="bg-white p-6 rounded-xl border space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold text-lg">4. Add New Poola Jada Item</h2>
-          <span className="text-xs font-semibold text-stone-500">Photo size limit: Max 10 MB</span>
-        </div>
-        <div className="grid sm:grid-cols-2 md:grid-cols-5 gap-3">
-          <select
-            value={productForm.category_id}
-            onChange={(e) => setProductForm({ ...productForm, category_id: e.target.value, type_id: '' })}
-            className="border p-2.5 rounded-lg text-sm"
-            required
-          >
-            <option value="">Select Category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+      {/* 4. Add New Floral Product Form WITH CHECKBOXES FOR BEST SELLER, TRENDING NOW & NEW ARRIVALS */}
+      <section className="bg-white p-6 rounded-2xl border border-amber-300 shadow-sm space-y-4">
+        <h2 className="font-bold text-lg text-rose-950 border-b pb-2">
+          4. Add New Floral Item to Storefront
+        </h2>
+        <form onSubmit={handleAddProduct} className="space-y-4">
+          <div className="grid md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Category *</label>
+              <select
+                value={productForm.category_id}
+                onChange={(e) =>
+                  setProductForm({ ...productForm, category_id: e.target.value, type_id: '' })
+                }
+                className="w-full border p-2.5 rounded-lg text-sm bg-white"
+                required
+              >
+                <option value="">Select Category</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <select
-            value={productForm.type_id}
-            onChange={(e) => setProductForm({ ...productForm, type_id: e.target.value })}
-            className="border p-2.5 rounded-lg text-sm"
-          >
-            <option value="">Select Type (Optional)</option>
-            {types
-              .filter((t) => t.category_id === productForm.category_id)
-              .map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-          </select>
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Filter Type</label>
+              <select
+                value={productForm.type_id}
+                onChange={(e) => setProductForm({ ...productForm, type_id: e.target.value })}
+                className="w-full border p-2.5 rounded-lg text-sm bg-white"
+              >
+                <option value="">Select Type (Optional)</option>
+                {types
+                  .filter((t) => t.category_id === productForm.category_id)
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
 
-          <input
-            placeholder="Item Colour (e.g. Red & White)"
-            value={productForm.color}
-            onChange={(e) => setProductForm({ ...productForm, color: e.target.value })}
-            className="border p-2.5 rounded-lg text-sm"
-          />
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Colour</label>
+              <input
+                placeholder="e.g. White & Red, Jasmine Gold"
+                value={productForm.color}
+                onChange={(e) => setProductForm({ ...productForm, color: e.target.value })}
+                className="w-full border p-2.5 rounded-lg text-sm"
+              />
+            </div>
 
-          <input
-            placeholder="Item Name"
-            value={productForm.name}
-            onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
-            className="border p-2.5 rounded-lg text-sm"
-            required
-          />
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Design Name *</label>
+              <input
+                placeholder="e.g. Bridal Rose & Jasmine Poola Jada"
+                value={productForm.name}
+                onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                className="w-full border p-2.5 rounded-lg text-sm"
+                required
+              />
+            </div>
 
-          <input
-            type="number"
-            placeholder="Price (₹)"
-            value={productForm.price}
-            onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
-            className="border p-2.5 rounded-lg text-sm"
-            required
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-4">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              const valid = validateImageFile(e.target.files?.[0] || null, setProductImageError);
-              setProductFile(valid);
-              if (!valid) e.target.value = '';
-            }}
-            className="text-sm"
-            required
-          />
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">Price (₹) *</label>
+              <input
+                type="number"
+                step="0.01"
+                placeholder="2500"
+                value={productForm.price}
+                onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
+                className="w-full border p-2.5 rounded-lg text-sm"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1">
+                Product Photo (Max 10 MB) *
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const valid = validateImageFile(
+                    e.target.files?.[0] || null,
+                    setProductImageError
+                  );
+                  setProductFile(valid);
+                  if (!valid) e.target.value = '';
+                }}
+                className="w-full border p-2 rounded-lg text-sm"
+                required
+              />
+              {productImageError && (
+                <p className="text-xs text-red-600 mt-1">{productImageError}</p>
+              )}
+            </div>
+          </div>
+
+          {/* CHECKBOXES FOR SIGNATURE FLORAL COLLECTIONS */}
+          <div className="bg-amber-50 border border-amber-300 rounded-xl p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2.5">
+              List Under Signature Floral Collections &amp; Left Collection Filters:
+            </p>
+            <div className="flex flex-wrap gap-6">
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={productForm.is_best_seller}
+                  onChange={(e) =>
+                    setProductForm({ ...productForm, is_best_seller: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded border-amber-400 text-rose-900 focus:ring-rose-800"
+                />
+                <span>★ Best Seller</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={productForm.is_trending}
+                  onChange={(e) =>
+                    setProductForm({ ...productForm, is_trending: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded border-amber-400 text-orange-600 focus:ring-orange-500"
+                />
+                <span>🔥 Trending Now</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-stone-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={productForm.is_new_arrival}
+                  onChange={(e) =>
+                    setProductForm({ ...productForm, is_new_arrival: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded border-amber-400 text-emerald-700 focus:ring-emerald-600"
+                />
+                <span>✨ New Arrivals</span>
+              </label>
+            </div>
+          </div>
+
           <button
+            type="submit"
             disabled={loading}
-            className="bg-rose-900 text-white px-6 py-2.5 rounded-lg font-semibold text-sm hover:bg-rose-950"
+            className="bg-rose-900 text-white px-6 py-2.5 rounded-xl font-bold text-sm hover:bg-rose-950 transition"
           >
-            {loading ? 'Uploading...' : 'Publish Item to Store'}
+            {loading ? 'Publishing...' : '+ Publish Item to Store'}
           </button>
-        </div>
-        {productImageError && (
-          <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5">
-            {productImageError}
-          </p>
-        )}
-      </form>
+        </form>
+      </section>
 
-      {/* 5. Manage Catalog Items (with Update & Delete buttons) */}
-      <div className="bg-white p-6 rounded-xl border">
-        <h2 className="font-bold text-lg mb-4">Published Items ({products.length})</h2>
-        <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-4">
-          {products.map((p) => (
-            <div key={p.id} className="border rounded-lg p-3 flex flex-col justify-between">
-              <div>
-                <img src={p.photo_url} alt={p.name} className="w-full h-36 object-cover rounded mb-2" />
-                <div className="text-xs text-stone-500">
-                  {p.categories?.name}
-                  {p.product_types?.name ? ` • ${p.product_types.name}` : ''}
-                  {p.color ? ` • ${p.color}` : ''}
+      {/* 5. Manage Existing Store Items */}
+      <section className="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
+        <h2 className="font-bold text-lg text-rose-950 border-b pb-2">
+          5. Catalog Items ({products.length})
+        </h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {products.map((prod) => (
+            <div
+              key={prod.id}
+              className="border border-stone-200 rounded-xl p-3.5 flex gap-3 items-start justify-between"
+            >
+              <div className="flex gap-3 min-w-0">
+                <img
+                  src={prod.photo_url}
+                  alt={prod.name}
+                  className="w-16 h-16 rounded-lg object-cover bg-stone-100 shrink-0"
+                />
+                <div className="min-w-0">
+                  <h3 className="font-bold text-sm text-stone-900 truncate">{prod.name}</h3>
+                  <p className="text-xs text-stone-500">
+                    {prod.categories?.name} {prod.product_types?.name ? `• ${prod.product_types.name}` : ''}
+                  </p>
+                  <p className="text-sm font-bold text-rose-900 mt-0.5">₹{prod.price}</p>
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {prod.is_best_seller && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-900">
+                        Best Seller
+                      </span>
+                    )}
+                    {prod.is_trending && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-900">
+                        Trending Now
+                      </span>
+                    )}
+                    {prod.is_new_arrival && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
+                        New Arrival
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="font-semibold text-sm">{p.name}</div>
-                <div className="text-rose-900 font-bold text-sm">₹{p.price}</div>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
+
+              <div className="flex flex-col gap-1.5 shrink-0">
                 <button
-                  onClick={() => openEditModal(p)}
-                  className="inline-flex items-center justify-center gap-1 text-xs font-medium text-amber-950 bg-amber-100 border border-amber-300 rounded py-1.5 hover:bg-amber-200"
+                  onClick={() => openEditModal(prod)}
+                  className="p-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-stone-700"
+                  title="Edit Item"
                 >
-                  <Pencil className="w-3 h-3" /> Update
+                  <Pencil className="w-3.5 h-3.5" />
                 </button>
                 <button
-                  onClick={() => handleDeleteProduct(p.id)}
-                  className="inline-flex items-center justify-center gap-1 text-xs font-medium text-red-600 border border-red-200 rounded py-1.5 hover:bg-red-50"
+                  onClick={() => handleDeleteProduct(prod.id)}
+                  className="p-1.5 rounded-lg border border-red-200 hover:bg-red-50 text-red-600"
+                  title="Delete Item"
                 >
-                  <Trash2 className="w-3 h-3" /> Delete
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
-      {/* EDIT PUBLISHED ITEM MODAL */}
+      {/* Edit Product Modal WITH CHECKBOXES */}
       {editingProduct && (
         <div
           onClick={() => setEditingProduct(null)}
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white max-w-lg w-full rounded-2xl border-2 border-amber-400 shadow-2xl overflow-hidden"
+            className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl"
           >
-            <div className="bg-rose-950 text-white px-6 py-4 flex items-center justify-between border-b border-amber-400">
-              <h3 className="text-lg font-bold text-amber-200 flex items-center gap-2">
-                <Pencil className="w-4 h-4" /> Update Published Item
-              </h3>
-              <button onClick={() => setEditingProduct(null)} className="text-amber-200 hover:text-white">
+            <div className="flex justify-between items-center border-b pb-2">
+              <h3 className="font-bold text-lg text-rose-950">Edit Floral Item</h3>
+              <button onClick={() => setEditingProduct(null)} className="p-1 hover:bg-stone-100 rounded">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateProduct} className="p-6 space-y-4">
-              <div className="flex items-center gap-4">
-                <img
-                  src={editFile ? URL.createObjectURL(editFile) : editingProduct.photo_url}
-                  alt={editForm.name}
-                  className="w-20 h-20 rounded-xl object-cover border border-amber-300 shrink-0"
-                />
-                <div className="flex-1">
-                  <label className="block text-xs font-semibold text-stone-600 mb-1">
-                    Replace Photo (Optional — Max 10 MB)
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => {
-                      const valid = validateImageFile(e.target.files?.[0] || null, setEditImageError);
-                      setEditFile(valid);
-                      if (!valid) e.target.value = '';
-                    }}
-                    className="text-xs w-full"
-                  />
-                </div>
-              </div>
-
-              {editImageError && (
-                <p className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg p-2">
-                  {editImageError}
-                </p>
-              )}
-
-              <div className="grid sm:grid-cols-2 gap-3">
+            <form onSubmit={handleUpdateProduct} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1">Category *</label>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">Category</label>
                   <select
                     value={editForm.category_id}
                     onChange={(e) =>
                       setEditForm({ ...editForm, category_id: e.target.value, type_id: '' })
                     }
-                    className="w-full border p-2.5 rounded-lg text-sm"
+                    className="w-full border p-2 rounded-lg text-sm bg-white"
                     required
                   >
-                    <option value="">Select Category</option>
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -1502,15 +1357,13 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1">
-                    Type (Optional)
-                  </label>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">Type</label>
                   <select
                     value={editForm.type_id}
                     onChange={(e) => setEditForm({ ...editForm, type_id: e.target.value })}
-                    className="w-full border p-2.5 rounded-lg text-sm"
+                    className="w-full border p-2 rounded-lg text-sm bg-white"
                   >
-                    <option value="">No Type</option>
+                    <option value="">None</option>
                     {types
                       .filter((t) => t.category_id === editForm.category_id)
                       .map((t) => (
@@ -1520,54 +1373,114 @@ export default function AdminDashboard() {
                       ))}
                   </select>
                 </div>
+              </div>
 
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1">
-                    Item Colour
-                  </label>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">Design Name</label>
                   <input
-                    placeholder="e.g. Red & White"
-                    value={editForm.color}
-                    onChange={(e) => setEditForm({ ...editForm, color: e.target.value })}
-                    className="w-full border p-2.5 rounded-lg text-sm"
+                    value={editForm.name}
+                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    className="w-full border p-2 rounded-lg text-sm"
+                    required
                   />
                 </div>
-
                 <div>
-                  <label className="block text-xs font-semibold text-stone-600 mb-1">Price (₹) *</label>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1">Price (₹)</label>
                   <input
                     type="number"
-                    step="any"
+                    step="0.01"
                     value={editForm.price}
                     onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
-                    className="w-full border p-2.5 rounded-lg text-sm"
+                    className="w-full border p-2 rounded-lg text-sm"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-600 mb-1">Item Name *</label>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">Colour</label>
                 <input
-                  value={editForm.name}
-                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full border p-2.5 rounded-lg text-sm"
-                  required
+                  value={editForm.color}
+                  onChange={(e) => setEditForm({ ...editForm, color: e.target.value })}
+                  className="w-full border p-2 rounded-lg text-sm"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2.5 border-t">
+              {/* Edit Checkboxes for Best Seller, Trending Now, New Arrivals */}
+              <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+                <p className="text-xs font-bold uppercase text-rose-950">
+                  Signature Floral Collections
+                </p>
+                <div className="flex flex-wrap gap-4">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editForm.is_best_seller}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, is_best_seller: e.target.checked })
+                      }
+                      className="w-4 h-4 rounded text-rose-900"
+                    />
+                    <span>★ Best Seller</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editForm.is_trending}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, is_trending: e.target.checked })
+                      }
+                      className="w-4 h-4 rounded text-orange-600"
+                    />
+                    <span>🔥 Trending Now</span>
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editForm.is_new_arrival}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, is_new_arrival: e.target.checked })
+                      }
+                      className="w-4 h-4 rounded text-emerald-700"
+                    />
+                    <span>✨ New Arrivals</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1">
+                  Replace Photo (Optional, Max 10 MB)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const valid = validateImageFile(
+                      e.target.files?.[0] || null,
+                      setEditImageError
+                    );
+                    setEditFile(valid);
+                    if (!valid) e.target.value = '';
+                  }}
+                  className="w-full border p-2 rounded-lg text-sm"
+                />
+                {editImageError && <p className="text-xs text-red-600 mt-1">{editImageError}</p>}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setEditingProduct(null)}
-                  className="px-4 py-2 rounded-lg border border-stone-300 text-sm font-medium text-stone-700 hover:bg-stone-100"
+                  className="px-4 py-2 rounded-lg border text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="bg-rose-900 hover:bg-rose-950 text-white px-5 py-2 rounded-lg text-sm font-semibold"
+                  className="px-5 py-2 rounded-lg bg-rose-900 text-white text-sm font-semibold hover:bg-rose-950"
                 >
                   {loading ? 'Saving...' : 'Save Changes'}
                 </button>
@@ -1577,188 +1490,304 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* PHOTO INVOICE & CUSTOMER WHATSAPP SHARE MODAL */}
+      {/* 6. Manual Bill / Invoice Builder */}
+      <section className="bg-white p-6 rounded-2xl border border-amber-300 shadow-sm space-y-4">
+        <h2 className="font-bold text-lg text-rose-950 border-b pb-2 flex items-center gap-2">
+          <FileText className="w-5 h-5 text-rose-800" />
+          6. Create Manual Customer Bill / Invoice
+        </h2>
+
+        <form onSubmit={handleSubmitBill} className="space-y-4">
+          <div className="grid md:grid-cols-4 gap-3">
+            <input
+              placeholder="Customer Name *"
+              value={billCustomer.name}
+              onChange={(e) => setBillCustomer({ ...billCustomer, name: e.target.value })}
+              className="border p-2.5 rounded-lg text-sm"
+              required
+            />
+            <input
+              placeholder="Customer Phone *"
+              value={billCustomer.phone}
+              onChange={(e) => setBillCustomer({ ...billCustomer, phone: e.target.value })}
+              className="border p-2.5 rounded-lg text-sm"
+              required
+            />
+            <input
+              type="date"
+              value={billCustomer.event_date}
+              onChange={(e) => setBillCustomer({ ...billCustomer, event_date: e.target.value })}
+              className="border p-2.5 rounded-lg text-sm"
+            />
+            <input
+              placeholder="Delivery Address *"
+              value={billCustomer.address}
+              onChange={(e) => setBillCustomer({ ...billCustomer, address: e.target.value })}
+              className="border p-2.5 rounded-lg text-sm"
+              required
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2 items-center bg-amber-50/70 p-3 rounded-xl border border-amber-200">
+            <select
+              value={selectedBillProductId}
+              onChange={(e) => setSelectedBillProductId(e.target.value)}
+              className="flex-1 min-w-[200px] border p-2.5 rounded-lg text-sm bg-white"
+            >
+              <option value="">Select Product to Add...</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} — ₹{p.price}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              min={1}
+              value={selectedBillQty}
+              onChange={(e) => setSelectedBillQty(Math.max(1, Number(e.target.value)))}
+              className="w-20 border p-2.5 rounded-lg text-sm"
+            />
+            <button
+              type="button"
+              onClick={addItemToBill}
+              className="bg-amber-600 text-white px-4 py-2.5 rounded-lg text-sm font-semibold hover:bg-amber-700 flex items-center gap-1"
+            >
+              <Plus className="w-4 h-4" /> Add Item
+            </button>
+          </div>
+
+          {billItems.length > 0 && (
+            <div className="border rounded-xl overflow-hidden">
+              <table className="w-full text-sm">
+                <thead className="bg-stone-100 text-left text-xs uppercase">
+                  <tr>
+                    <th className="p-2.5">Item</th>
+                    <th className="p-2.5">Price</th>
+                    <th className="p-2.5">Qty</th>
+                    <th className="p-2.5">Subtotal</th>
+                    <th className="p-2.5"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {billItems.map((item) => (
+                    <tr key={item.product_id} className="border-t">
+                      <td className="p-2.5 font-medium">{item.name}</td>
+                      <td className="p-2.5">₹{item.price}</td>
+                      <td className="p-2.5">{item.qty}</td>
+                      <td className="p-2.5 font-bold">₹{item.price * item.qty}</td>
+                      <td className="p-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => removeBillItem(item.product_id)}
+                          className="text-red-600 hover:underline text-xs"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="p-3 bg-rose-50 flex justify-between items-center font-bold text-rose-950">
+                <span>Bill Total: ₹{billTotal}</span>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="bg-rose-900 text-white px-5 py-2 rounded-lg text-sm hover:bg-rose-950"
+                >
+                  Generate Invoice
+                </button>
+              </div>
+            </div>
+          )}
+        </form>
+      </section>
+
+      {/* 7. Customer Orders, Excel Import/Export & WhatsApp Photo Invoices */}
+      <section className="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+          <h2 className="font-bold text-lg text-rose-950 flex items-center gap-2">
+            <FileSpreadsheet className="w-5 h-5 text-emerald-700" />
+            7. Customer Orders &amp; Invoices ({orders.length})
+          </h2>
+
+          <div className="flex flex-wrap gap-2">
+            <input
+              ref={excelImportRef}
+              type="file"
+              accept=".xlsx,.xls"
+              onChange={handleImportOrdersExcel}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={importingExcel}
+              onClick={() => excelImportRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-stone-300 text-xs font-semibold hover:bg-stone-50"
+            >
+              <Upload className="w-4 h-4" />
+              {importingExcel ? 'Importing...' : 'Import Excel'}
+            </button>
+            <button
+              type="button"
+              onClick={handleExportOrdersExcel}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800"
+            >
+              <Download className="w-4 h-4" />
+              Export Excel
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {orders.map((order) => (
+            <div
+              key={order.id}
+              className="border border-stone-200 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+            >
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-stone-900">
+                    #{order.order_number || order.id.slice(0, 8).toUpperCase()} — {order.customer_name}
+                  </span>
+                  <span className="text-xs text-stone-600">({order.customer_phone})</span>
+                  <span
+                    className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClasses(
+                      order.status || 'Pending'
+                    )}`}
+                  >
+                    {order.status || 'Pending'}
+                  </span>
+                </div>
+                <p className="text-xs text-stone-600">
+                  Address: {order.delivery_address} {order.event_date ? `• Event: ${order.event_date}` : ''}
+                </p>
+                <p className="text-sm font-bold text-rose-900">Total: ₹{order.total_amount}</p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={order.status || 'Pending'}
+                  onChange={(e) => updateOrderStatus(order.id, e.target.value, true)}
+                  className="border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white"
+                >
+                  <option value="Pending">Pending</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Dispatched">Dispatched</option>
+                  <option value="Delivered">Delivered</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+
+                <button
+                  onClick={() => setActiveInvoice(order)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-rose-950 text-xs font-semibold hover:bg-amber-100"
+                >
+                  <Printer className="w-3.5 h-3.5" /> View Invoice
+                </button>
+
+                <button
+                  onClick={() => handleConfirmAndShareWhatsApp(order)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700"
+                >
+                  <Share2 className="w-3.5 h-3.5" /> WhatsApp Invoice
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Printable Invoice Modal */}
       {activeInvoice && (
         <div
           onClick={() => setActiveInvoice(null)}
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
         >
           <div
             id="printable-invoice"
             onClick={(e) => e.stopPropagation()}
-            className="bg-white max-w-2xl w-full rounded-2xl border-2 border-amber-400 shadow-2xl overflow-hidden my-8"
+            className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 border-2 border-amber-400 shadow-2xl max-h-[90vh] overflow-y-auto"
           >
-            <div className="bg-rose-950 text-white px-6 py-5 flex items-center justify-between border-b-2 border-amber-400">
+            <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-3">
                 {siteSettings?.logo_url && (
                   <img
                     src={siteSettings.logo_url}
-                    alt="Store Logo"
-                    className="h-14 w-14 object-contain bg-white rounded-lg p-1"
+                    alt="Logo"
+                    className="h-12 w-12 aspect-square rounded-full object-cover border border-amber-400"
                   />
                 )}
                 <div>
-                  <h2 className="text-2xl font-serif font-bold text-amber-200">
+                  <h3 className="font-serif font-bold text-xl text-rose-950">
                     {siteSettings?.store_name || 'Sree Poola Jada'}
-                  </h2>
-                  <p className="text-xs text-amber-100/85">
-                    Bridal &amp; Traditional Floral Creations • Official Order Invoice
+                  </h3>
+                  <p className="text-xs text-stone-500">
+                    Invoice #{activeInvoice.order_number || activeInvoice.id.slice(0, 8).toUpperCase()}
                   </p>
-                  {(siteSettings?.store_address || siteSettings?.store_phone) && (
-                    <p className="text-[11px] text-amber-200/90 mt-0.5">
-                      {siteSettings?.store_address ? `📍 ${siteSettings.store_address}` : ''}
-                      {siteSettings?.store_address && siteSettings?.store_phone ? '  •  ' : ''}
-                      {siteSettings?.store_phone ? `📞 ${siteSettings.store_phone}` : ''}
-                    </p>
-                  )}
                 </div>
               </div>
-              <div className="text-right">
-                <div className="text-xs uppercase tracking-wider text-amber-300 font-semibold">
-                  Invoice #
-                </div>
-                <div className="text-lg font-bold">
-                  {activeInvoice.order_number || activeInvoice.id.slice(0, 8).toUpperCase()}
-                </div>
-                <select
-                  value={activeInvoice.status}
-                  onChange={(e) => updateOrderStatus(activeInvoice.id, e.target.value, true)}
-                  className="no-print mt-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-rose-950 cursor-pointer"
-                >
-                  {['Pending', 'Confirmed', 'Dispatched', 'Delivered', 'Cancelled'].map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <button
+                onClick={() => setActiveInvoice(null)}
+                className="no-print p-1.5 rounded-lg hover:bg-stone-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
-            <div className="p-6 space-y-6">
-              <div className="grid sm:grid-cols-2 gap-4 bg-amber-50/70 p-4 rounded-xl border border-amber-200 text-sm">
-                <div>
-                  <div className="text-xs font-bold uppercase text-stone-500">Billed To</div>
-                  <div className="font-bold text-stone-900 text-base mt-0.5">
-                    {activeInvoice.customer_name}
-                  </div>
-                  <div className="text-stone-700">{activeInvoice.customer_phone}</div>
-                  <div className="text-stone-600 text-xs mt-1">{activeInvoice.delivery_address}</div>
-                </div>
-                <div className="sm:text-right">
-                  <div className="text-xs font-bold uppercase text-stone-500">Order &amp; Event Details</div>
-                  <div className="text-stone-700 mt-0.5">
-                    <span className="font-semibold">Date:</span>{' '}
-                    {new Date(activeInvoice.created_at).toLocaleDateString('en-IN')}
-                  </div>
-                  {activeInvoice.event_date && (
-                    <div className="text-rose-900 font-semibold">
-                      Event Date: {activeInvoice.event_date}
-                    </div>
-                  )}
-                  <div className="text-xs font-bold text-rose-900 mt-1">
-                    Status: {activeInvoice.status}
-                  </div>
-                </div>
-              </div>
+            <div className="text-xs space-y-1 bg-amber-50 p-3 rounded-xl border border-amber-200">
+              <p>
+                <strong>Customer:</strong> {activeInvoice.customer_name} ({activeInvoice.customer_phone})
+              </p>
+              <p>
+                <strong>Address:</strong> {activeInvoice.delivery_address}
+              </p>
+              {activeInvoice.event_date && (
+                <p>
+                  <strong>Event Date:</strong> {activeInvoice.event_date}
+                </p>
+              )}
+            </div>
 
-              <div className="border rounded-xl overflow-hidden">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-stone-100 border-b text-xs uppercase text-stone-600">
-                    <tr>
-                      <th className="p-3">Design Photo</th>
-                      <th className="p-3">Item Description</th>
-                      <th className="p-3 text-right">Rate</th>
-                      <th className="p-3 text-center">Qty</th>
-                      <th className="p-3 text-right">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {(activeInvoice.items || []).map((item: any, idx: number) => {
-                      const photo = resolveItemPhoto(item);
-                      return (
-                        <tr key={idx}>
-                          <td className="p-3">
-                            {photo ? (
-                              <img
-                                src={photo}
-                                alt={item.name}
-                                className="w-16 h-16 rounded-lg object-cover border border-amber-200 shadow-sm"
-                              />
-                            ) : (
-                              <div className="w-16 h-16 rounded-lg bg-stone-100 flex items-center justify-center text-xs text-stone-400">
-                                No Photo
-                              </div>
-                            )}
-                          </td>
-                          <td className="p-3">
-                            <div className="font-bold text-stone-900">{item.name}</div>
-                            {item.type_name && (
-                              <div className="text-xs text-stone-500">{item.type_name}</div>
-                            )}
-                          </td>
-                          <td className="p-3 text-right">₹{item.price}</td>
-                          <td className="p-3 text-center font-semibold">{item.qty}</td>
-                          <td className="p-3 text-right font-bold text-stone-900">
-                            ₹{Number(item.price) * Number(item.qty)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+            <table className="w-full text-sm border rounded-xl overflow-hidden">
+              <thead className="bg-rose-950 text-amber-100 text-xs">
+                <tr>
+                  <th className="p-2 text-left">Item</th>
+                  <th className="p-2 text-right">Price</th>
+                  <th className="p-2 text-right">Qty</th>
+                  <th className="p-2 text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(activeInvoice.items || []).map((item: any, idx: number) => (
+                  <tr key={idx} className="border-t">
+                    <td className="p-2 font-medium">{item.name}</td>
+                    <td className="p-2 text-right">₹{item.price}</td>
+                    <td className="p-2 text-right">{item.qty}</td>
+                    <td className="p-2 text-right font-bold">₹{item.price * item.qty}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
 
-              <div className="flex justify-end">
-                <div className="bg-rose-950 text-white px-6 py-3 rounded-xl text-right">
-                  <span className="text-xs uppercase tracking-wider text-amber-200 block">
-                    Grand Total
-                  </span>
-                  <span className="text-2xl font-extrabold text-amber-300">
-                    ₹{activeInvoice.total_amount}
-                  </span>
-                </div>
-              </div>
+            <div className="flex justify-between items-center pt-2 border-t font-bold text-lg text-rose-950">
+              <span>Grand Total</span>
+              <span>₹{activeInvoice.total_amount}</span>
+            </div>
 
-              <div className="no-print pt-4 border-t flex flex-wrap items-center justify-between gap-3">
-                <button
-                  onClick={() => setActiveInvoice(null)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-300 text-sm font-medium text-stone-700 hover:bg-stone-100"
-                >
-                  <X className="w-4 h-4" /> Close
-                </button>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    onClick={() => generateAndDownloadInvoicePng(activeInvoice, activeInvoice.status)}
-                    className="inline-flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 px-4 py-2.5 rounded-xl text-sm font-semibold"
-                  >
-                    <Download className="w-4 h-4" /> Save Invoice PNG
-                  </button>
-
-                  <button
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 bg-stone-800 hover:bg-stone-900 text-white px-4 py-2.5 rounded-xl text-sm font-semibold"
-                  >
-                    <Printer className="w-4 h-4" /> Print / PDF
-                  </button>
-
-                  {activeInvoice.status === 'Pending' && (
-                    <button
-                      onClick={() => updateOrderStatus(activeInvoice.id, 'Confirmed', true)}
-                      className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-rose-950 px-4 py-2.5 rounded-xl text-sm font-bold"
-                    >
-                      <CheckCircle className="w-4 h-4" /> Confirm Order
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => handleConfirmAndShareWhatsApp(activeInvoice)}
-                    className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow"
-                  >
-                    <Share2 className="w-4 h-4" /> Open WhatsApp &amp; Invoice
-                  </button>
-                </div>
-              </div>
+            <div className="no-print flex justify-end gap-2 pt-2">
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border text-sm font-semibold hover:bg-stone-50"
+              >
+                <Printer className="w-4 h-4" /> Print PDF
+              </button>
+              <button
+                onClick={() => handleConfirmAndShareWhatsApp(activeInvoice)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+              >
+                <CheckCircle className="w-4 h-4" /> Confirm &amp; Share WhatsApp
+              </button>
             </div>
           </div>
         </div>
