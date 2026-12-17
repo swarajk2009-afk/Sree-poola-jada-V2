@@ -15,7 +15,6 @@ import {
   Flame,
   Clock,
   CheckCircle,
-  ChevronDown,
 } from 'lucide-react';
 
 function JasmineFlowerSvg({ className }: { className: string }) {
@@ -47,12 +46,14 @@ export default function Storefront() {
   const [types, setTypes] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
 
-  // Left-side panel filters & Mobile/Tablet collapsible state
+  // Signature collection highlight + Left-side category/type/colour filters
   const [selectedHighlight, setSelectedHighlight] = useState<HighlightFilter>('ALL');
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [selectedColor, setSelectedColor] = useState<string>('ALL');
-  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+
+  // Floating Filter Drawer state (opens full-height overlay on mobile/tablet when floating button is tapped)
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   const [previewProduct, setPreviewProduct] = useState<any | null>(null);
   const [cart, setCart] = useState<any[]>([]);
@@ -105,12 +106,13 @@ export default function Storefront() {
     }
   };
 
-  const activeFiltersCount = [
-    selectedHighlight !== 'ALL',
+  const sidebarFiltersCount = [
     selectedCategory !== 'ALL',
     selectedType !== 'ALL',
     selectedColor !== 'ALL',
   ].filter(Boolean).length;
+
+  const anyFilterActive = selectedHighlight !== 'ALL' || sidebarFiltersCount > 0;
 
   const availableTypes =
     selectedCategory === 'ALL'
@@ -133,13 +135,22 @@ export default function Storefront() {
     new Map(
       baseFilteredProducts
         .filter((p) => p.color && p.color.trim() !== '')
-        .map((p) => [p.color.trim().toLowerCase(), p.color.trim()])
+        .flatMap((p) =>
+          String(p.color)
+            .split(',')
+            .map((c) => c.trim())
+            .filter(Boolean)
+            .map((c) => [c.toLowerCase(), c] as [string, string])
+        )
     ).values()
   );
 
   const filteredProducts = baseFilteredProducts.filter((p) => {
     if (selectedColor === 'ALL') return true;
-    return (p.color || '').trim().toLowerCase() === selectedColor.toLowerCase();
+    const itemColors = String(p.color || '')
+      .split(',')
+      .map((c) => c.trim().toLowerCase());
+    return itemColors.includes(selectedColor.toLowerCase());
   });
 
   const addToCart = (product: any) => {
@@ -303,8 +314,164 @@ export default function Storefront() {
     NEW_ARRIVAL: 'New Arrivals Collection',
   };
 
+  // Shared Category + Sub-Filter List (used in both Desktop Left Sidebar and Full-Screen Mobile Drawer)
+  const CategoryFilterBody = ({ closeOnSelect = false }: { closeOnSelect?: boolean }) => (
+    <div className="space-y-4">
+      <div>
+        <div className="flex items-center justify-between gap-1 mb-2.5">
+          <div className="flex items-center gap-1.5">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-rose-900" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-rose-950">
+              Categories
+            </h3>
+          </div>
+          {sidebarFiltersCount > 0 && (
+            <button
+              onClick={() => handleCategoryChange('ALL')}
+              className="text-xs font-bold text-rose-800 hover:underline"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <button
+            onClick={() => {
+              handleCategoryChange('ALL');
+              if (closeOnSelect && types.length === 0) setIsFilterDrawerOpen(false);
+            }}
+            className={`w-full text-left px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-between gap-2 ${
+              selectedCategory === 'ALL'
+                ? 'bg-rose-900 text-white shadow-sm'
+                : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100/80'
+            }`}
+          >
+            <span className="truncate">All Categories</span>
+            <span
+              className={`text-[11px] px-2 py-0.5 rounded-full shrink-0 ${
+                selectedCategory === 'ALL'
+                  ? 'bg-white/20 text-amber-100'
+                  : 'bg-amber-100 text-rose-950'
+              }`}
+            >
+              {products.length}
+            </span>
+          </button>
+
+          {categories.map((cat) => {
+            const count = products.filter((p) => p.category_id === cat.id).length;
+            const isActive = selectedCategory === cat.id;
+            const catHasTypes = types.some((t) => t.category_id === cat.id);
+            return (
+              <button
+                key={cat.id}
+                onClick={() => {
+                  handleCategoryChange(cat.id);
+                  if (closeOnSelect && !catHasTypes) {
+                    setIsFilterDrawerOpen(false);
+                  }
+                }}
+                className={`w-full text-left px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-between gap-2 ${
+                  isActive
+                    ? 'bg-rose-900 text-white shadow-sm'
+                    : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100/80'
+                }`}
+              >
+                <span className="truncate">{cat.name}</span>
+                <span
+                  className={`text-[11px] px-2 py-0.5 rounded-full shrink-0 ${
+                    isActive
+                      ? 'bg-white/20 text-amber-100'
+                      : 'bg-amber-100 text-rose-950'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Sub-filter: Type (shown when selected category has types) */}
+      {availableTypes.length > 0 && (
+        <div className="pt-3.5 border-t border-amber-300/80">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-rose-950 mb-2">
+            Filter by Type
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              onClick={() => {
+                setSelectedType('ALL');
+                setSelectedColor('ALL');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                selectedType === 'ALL'
+                  ? 'bg-rose-900 text-white'
+                  : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+              }`}
+            >
+              All Types
+            </button>
+            {availableTypes.map((type) => (
+              <button
+                key={type.id}
+                onClick={() => {
+                  setSelectedType(type.id);
+                  setSelectedColor('ALL');
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  selectedType === type.id
+                    ? 'bg-rose-900 text-white'
+                    : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+                }`}
+              >
+                {type.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sub-filter: Colour */}
+      {availableColors.length > 0 && (
+        <div className="pt-3.5 border-t border-amber-300/80">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-rose-950 mb-2">
+            Filter by Colour
+          </h3>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              onClick={() => setSelectedColor('ALL')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                selectedColor === 'ALL'
+                  ? 'bg-rose-900 text-white'
+                  : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+              }`}
+            >
+              All Colours
+            </button>
+            {availableColors.map((colorName) => (
+              <button
+                key={colorName}
+                onClick={() => setSelectedColor(colorName)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  selectedColor.toLowerCase() === colorName.toLowerCase()
+                    ? 'bg-rose-900 text-white'
+                    : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
+                }`}
+              >
+                {colorName}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <main className="w-full px-4 sm:px-6 lg:px-8 pt-10 pb-24 relative">
+    <main className="w-full px-3 sm:px-5 lg:px-8 pt-8 sm:pt-10 pb-24 relative">
       {/* Falling Real Jasmine Flowers (Mallepuvvu) All Over the Site */}
       <div
         aria-hidden="true"
@@ -320,46 +487,135 @@ export default function Storefront() {
         <div className="absolute left-[94%] -top-10 anim-jasmine-8"><JasmineFlowerSvg className="w-5 h-5" /></div>
       </div>
 
+      {/* FLOATING LEFT-SIDE FILTER BUTTON (Always stays pinned to viewport while scrolling on Mobile & Tablet) */}
+      <button
+        type="button"
+        onClick={() => setIsFilterDrawerOpen(true)}
+        aria-label="Open Category Filters"
+        className="lg:hidden fixed left-0 top-1/2 -translate-y-1/2 z-40 bg-rose-950/95 hover:bg-rose-900 text-amber-100 border-y-2 border-r-2 border-amber-400 rounded-r-2xl px-2 py-3 shadow-2xl flex flex-col items-center gap-1.5 backdrop-blur-md transition active:scale-95"
+      >
+        <span className="p-1.5 rounded-lg bg-amber-400 text-rose-950 shadow-xs">
+          <SlidersHorizontal className="w-4 h-4" />
+        </span>
+        {sidebarFiltersCount > 0 && (
+          <span className="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center border border-white">
+            {sidebarFiltersCount}
+          </span>
+        )}
+        <span
+          className="text-[10px] font-extrabold uppercase tracking-widest text-amber-200 select-none"
+          style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+        >
+          Filters
+        </span>
+      </button>
+
+      {/* FULL-SCREEN LEFT-SIDE FILTER DRAWER OVERLAY (Mobile & Tablet) */}
+      {isFilterDrawerOpen && (
+        <div
+          onClick={() => setIsFilterDrawerOpen(false)}
+          className="fixed inset-0 z-50 lg:hidden bg-black/65 backdrop-blur-xs flex"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm sm:max-w-md h-full bg-amber-50 border-r-2 border-amber-400 shadow-2xl flex flex-col"
+          >
+            {/* Drawer Header */}
+            <div className="p-4 bg-rose-950 text-amber-100 flex items-center justify-between border-b-2 border-amber-400">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-5 h-5 text-amber-300" />
+                <h2 className="font-serif font-bold text-lg">Filter by Category</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFilterDrawerOpen(false)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-amber-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Drawer Scrollable Categories, Types & Colours */}
+            <div className="flex-1 overflow-y-auto p-4">
+              <CategoryFilterBody closeOnSelect={true} />
+            </div>
+
+            {/* Drawer Bottom Apply Button */}
+            <div className="p-4 bg-white border-t-2 border-amber-300 flex items-center gap-2.5">
+              {sidebarFiltersCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleCategoryChange('ALL')}
+                  className="px-4 py-3 rounded-xl border border-rose-300 text-rose-900 text-xs font-bold hover:bg-rose-50"
+                >
+                  Reset
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsFilterDrawerOpen(false)}
+                className="zari-shimmer flex-1 bg-rose-900 hover:bg-rose-950 text-amber-100 py-3 rounded-xl font-bold text-sm shadow transition"
+              >
+                Show {filteredProducts.length} {filteredProducts.length === 1 ? 'Design' : 'Designs'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* BOTTOM-RIGHT FLOATING ACTION BUTTONS: Cart + Confirm Order */}
-      <div className="fixed bottom-5 right-5 z-40 flex flex-col sm:flex-row items-end sm:items-center gap-2.5">
+      <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex flex-col sm:flex-row items-end sm:items-center gap-2">
         <button
           type="button"
           onClick={() => {
             setOrderSuccess(false);
             setIsCartOpen(true);
           }}
-          className={`zari-shimmer bg-rose-900 text-white px-5 py-3 rounded-full shadow-xl flex items-center gap-2 hover:bg-rose-950 border-2 border-amber-300/80 transition ${
+          className={`zari-shimmer bg-rose-900 text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-full shadow-xl flex items-center gap-2 hover:bg-rose-950 border-2 border-amber-300/80 transition ${
             cartPulse ? 'anim-cart-pulse' : ''
           }`}
         >
-          <ShoppingBag className="w-5 h-5 text-amber-200" />
-          <span className="font-bold text-sm">Cart ({totalItemsCount})</span>
+          <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-amber-200" />
+          <span className="font-bold text-xs sm:text-sm">Cart ({totalItemsCount})</span>
         </button>
 
         <button
           type="button"
           onClick={handleOpenConfirmOrderPopup}
-          className="zari-shimmer bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-3 rounded-full shadow-xl flex items-center gap-2 border-2 border-amber-300/90 transition font-bold text-sm"
+          className="zari-shimmer bg-emerald-700 hover:bg-emerald-800 text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-full shadow-xl flex items-center gap-2 border-2 border-amber-300/90 transition font-bold text-xs sm:text-sm"
         >
-          <CheckCircle className="w-5 h-5 text-amber-200" />
+          <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-amber-200" />
           <span>Confirm Order</span>
         </button>
       </div>
 
       {/* Wedding Banner with Sacred Brass Deepam (Oil Lamps) */}
-      <section className="mb-8 rounded-3xl border-2 border-amber-400/80 bg-gradient-to-r from-rose-950 via-rose-900 to-rose-950 p-5 md:p-7 shadow-xl overflow-hidden relative text-white">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 items-center gap-6">
+      <section className="mb-7 rounded-3xl border-2 border-amber-400/80 bg-gradient-to-r from-rose-950 via-rose-900 to-rose-950 p-4 sm:p-5 md:p-7 shadow-xl overflow-hidden relative text-white">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 items-center gap-5">
           <div className="md:col-span-5 space-y-2.5 text-center md:text-left">
             <span className="inline-block bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-semibold px-3 py-1 rounded-full">
               ✿ Shubha Muhurtham Floral Specials
             </span>
-            <h1 className="text-2xl md:text-3xl font-serif font-bold text-amber-100 leading-snug">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-serif font-bold text-amber-100 leading-snug">
               Handcrafted Bridal Poola Jada, Dandalu &amp; Addutera
             </h1>
             <p className="text-xs md:text-sm text-amber-100/85 leading-relaxed">
               Fresh jasmine, fragrant roses, lotus &amp; marigold garlands woven with love for your auspicious wedding moments.
             </p>
-           
+            <div className="pt-2 flex flex-wrap justify-center md:justify-start gap-2.5">
+              <button
+                onClick={() => selectCategoryByName('poola dandalu')}
+                className="zari-shimmer bg-amber-400 text-rose-950 hover:bg-amber-300 px-4 py-2 rounded-xl text-xs font-bold shadow transition"
+              >
+                Explore Poola Dandalu
+              </button>
+              <button
+                onClick={() => selectCategoryByName('poola jada')}
+                className="zari-shimmer bg-white/15 hover:bg-white/25 border border-amber-200/40 text-amber-100 px-4 py-2 rounded-xl text-xs font-semibold transition"
+              >
+                Explore Poola Jada
+              </button>
+            </div>
           </div>
 
           <div className="md:col-span-7 flex justify-center">
@@ -512,7 +768,7 @@ export default function Storefront() {
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-rose-800" />
-            <h2 className="text-sm font-bold uppercase tracking-wider text-rose-950">
+            <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-rose-950">
               Signature Floral Collections
             </h2>
           </div>
@@ -526,7 +782,7 @@ export default function Storefront() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
           {signatureCollections.map((col) => {
             const Icon = col.icon;
             const isSelected = selectedHighlight === col.key;
@@ -536,12 +792,12 @@ export default function Storefront() {
                 onClick={() =>
                   setSelectedHighlight(isSelected ? 'ALL' : col.key)
                 }
-                className={`zari-shimmer text-left p-5 rounded-2xl border-2 bg-gradient-to-br ${col.cardStyle} ${
+                className={`zari-shimmer text-left p-4 sm:p-5 rounded-2xl border-2 bg-gradient-to-br ${col.cardStyle} ${
                   isSelected ? col.activeRing : ''
                 } shadow-sm hover:shadow-md hover:-translate-y-0.5 transition duration-200`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-lg font-serif font-bold text-rose-950 flex items-center gap-2">
+                  <span className="text-base sm:text-lg font-serif font-bold text-rose-950 flex items-center gap-2">
                     <Icon className="w-4 h-4 shrink-0" />
                     {col.title}
                   </span>
@@ -552,7 +808,7 @@ export default function Storefront() {
                   </span>
                 </div>
                 <p className="text-xs text-stone-700 mt-1.5">{col.subtitle}</p>
-                <span className={`inline-block mt-3 text-xs font-bold ${col.ctaStyle}`}>
+                <span className={`inline-block mt-2.5 text-xs font-bold ${col.ctaStyle}`}>
                   {isSelected ? '✓ Viewing Collection' : `Browse ${col.title} →`}
                 </span>
               </button>
@@ -562,7 +818,7 @@ export default function Storefront() {
       </section>
 
       {/* Traditional Kolam / Muggu Lotus Divider */}
-      <div aria-hidden="true" className="flex items-center justify-center gap-3 my-6">
+      <div aria-hidden="true" className="flex items-center justify-center gap-3 my-5">
         <div className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent via-amber-500 to-rose-700" />
         <svg viewBox="0 0 80 32" className="w-16 h-7 anim-kolam-lotus shrink-0">
           <path d="M40 4 C34 12, 34 20, 40 26 C46 20, 46 12, 40 4 Z" fill="#e11d48" stroke="#f59e0b" strokeWidth="1.2" />
@@ -575,239 +831,56 @@ export default function Storefront() {
         <div className="h-[1.5px] flex-1 bg-gradient-to-l from-transparent via-amber-500 to-rose-700" />
       </div>
 
-      {/* FULL-SCREEN SIDE-BY-SIDE LAYOUT: Collapsible Filters on Mobile/Tablet + Sticky Left Sidebar on Desktop */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT SIDE PANEL (Collapsible on Mobile & Tablet < 1024px, Always Open on Desktop >= 1024px) */}
-        <aside className="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-[116px] lg:max-h-[calc(100vh-135px)] lg:overflow-y-auto bg-amber-50/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 shadow-md">
-          {/* Mobile & Tablet Collapsible Header Button */}
-          <button
-            type="button"
-            onClick={() => setIsMobileFiltersOpen((prev) => !prev)}
-            aria-expanded={isMobileFiltersOpen}
-            className="w-full flex items-center justify-between lg:hidden text-left"
-          >
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-rose-900" />
-              <span className="text-xs font-bold uppercase tracking-wider text-rose-950">
-                Collection &amp; Category Filters
-              </span>
-              {activeFiltersCount > 0 && (
-                <span className="bg-rose-900 text-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                  {activeFiltersCount} Active
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-1 text-xs font-semibold text-rose-900">
-              <span>{isMobileFiltersOpen ? 'Hide' : 'Show'}</span>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${
-                  isMobileFiltersOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </div>
-          </button>
-
-          {/* Filter Body: Collapsible on Mobile/Tablet, Always Visible on Desktop */}
-          <div
-            className={`${
-              isMobileFiltersOpen
-                ? 'block mt-4 pt-3 border-t border-amber-300/80'
-                : 'hidden'
-            } lg:block lg:mt-0 lg:pt-0 lg:border-t-0 space-y-5`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-1.5 mb-2.5">
-                <div className="flex items-center gap-1.5">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-rose-900 hidden lg:block" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950">
-                    Collection Filters
-                  </h3>
-                </div>
-                {activeFiltersCount > 0 && (
-                  <button
-                    onClick={handleResetAllFilters}
-                    className="text-[11px] font-bold text-rose-800 hover:underline"
-                  >
-                    Clear All
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                {[
-                  { key: 'ALL' as HighlightFilter, label: 'All Collections', count: products.length },
-                  {
-                    key: 'BEST_SELLER' as HighlightFilter,
-                    label: 'Best Seller',
-                    count: products.filter((p) => p.is_best_seller).length,
-                  },
-                  {
-                    key: 'TRENDING' as HighlightFilter,
-                    label: 'Trending Now',
-                    count: products.filter((p) => p.is_trending).length,
-                  },
-                  {
-                    key: 'NEW_ARRIVAL' as HighlightFilter,
-                    label: 'New Arrivals',
-                    count: products.filter((p) => p.is_new_arrival).length,
-                  },
-                ].map((item) => (
-                  <button
-                    key={item.key}
-                    onClick={() => {
-                      setSelectedHighlight(item.key);
-                      setSelectedColor('ALL');
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
-                      selectedHighlight === item.key
-                        ? 'bg-rose-900 text-white shadow-sm'
-                        : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                    }`}
-                  >
-                    <span className="truncate pr-2">{item.label}</span>
-                    <span className="text-[11px] opacity-80 shrink-0">{item.count}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-amber-300/80">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2.5">
-                Categories
-              </h3>
-              <div className="flex flex-col gap-1.5">
-                <button
-                  onClick={() => handleCategoryChange('ALL')}
-                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
-                    selectedCategory === 'ALL'
-                      ? 'bg-rose-900 text-white shadow-sm'
-                      : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                  }`}
-                >
-                  <span>All Categories</span>
-                  <span className="text-[11px] opacity-80">{products.length}</span>
-                </button>
-
-                {categories.map((cat) => {
-                  const count = products.filter((p) => p.category_id === cat.id).length;
-                  return (
-                    <button
-                      key={cat.id}
-                      onClick={() => handleCategoryChange(cat.id)}
-                      className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center justify-between ${
-                        selectedCategory === cat.id
-                          ? 'bg-rose-900 text-white shadow-sm'
-                          : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                      }`}
-                    >
-                      <span className="truncate pr-2">{cat.name}</span>
-                      <span className="text-[11px] opacity-80 shrink-0">{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {availableTypes.length > 0 && (
-              <div className="pt-4 border-t border-amber-300/80">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
-                  Filter by Type
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    onClick={() => {
-                      setSelectedType('ALL');
-                      setSelectedColor('ALL');
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                      selectedType === 'ALL'
-                        ? 'bg-rose-900 text-white'
-                        : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                    }`}
-                  >
-                    All Types
-                  </button>
-                  {availableTypes.map((type) => (
-                    <button
-                      key={type.id}
-                      onClick={() => {
-                        setSelectedType(type.id);
-                        setSelectedColor('ALL');
-                      }}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                        selectedType === type.id
-                          ? 'bg-rose-900 text-white'
-                          : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                      }`}
-                    >
-                      {type.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {availableColors.length > 0 && (
-              <div className="pt-4 border-t border-amber-300/80">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-950 mb-2">
-                  Filter by Colour
-                </h3>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    onClick={() => setSelectedColor('ALL')}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                      selectedColor === 'ALL'
-                        ? 'bg-rose-900 text-white'
-                        : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                    }`}
-                  >
-                    All Colours
-                  </button>
-                  {availableColors.map((colorName) => (
-                    <button
-                      key={colorName}
-                      onClick={() => setSelectedColor(colorName)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-medium ${
-                        selectedColor.toLowerCase() === colorName.toLowerCase()
-                          ? 'bg-rose-900 text-white'
-                          : 'bg-white border border-amber-300 text-stone-800 hover:bg-amber-100'
-                      }`}
-                    >
-                      {colorName}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+      {/* DESKTOP LEFT SIDEBAR + FULL-WIDTH PRODUCT GRID */}
+      <div className="flex flex-col lg:flex-row items-start gap-6 w-full">
+        {/* DESKTOP STICKY LEFT SIDEBAR (Always visible on large screens) */}
+        <aside className="hidden lg:block w-60 xl:w-64 shrink-0 sticky top-[116px] self-start max-h-[calc(100vh-132px)] overflow-y-auto bg-amber-50/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 shadow-md">
+          <CategoryFilterBody />
         </aside>
 
-        {/* RIGHT WIDE AREA: Full-Width Product Photo Grid */}
-        <section className="lg:col-span-9 xl:col-span-10">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4 bg-white/90 px-4 py-2.5 rounded-xl border border-amber-300">
-            <div className="text-sm font-bold text-rose-950">
-              {selectedCategory === 'ALL'
-                ? highlightLabelMap[selectedHighlight]
-                : `${categories.find((c) => c.id === selectedCategory)?.name || 'Selected Category'}${
-                    selectedHighlight !== 'ALL' ? ` • ${highlightLabelMap[selectedHighlight]}` : ''
-                  }`}
-              <span className="ml-2 text-xs font-normal text-stone-600">
-                ({filteredProducts.length} {filteredProducts.length === 1 ? 'item' : 'items'})
-              </span>
+        {/* FULL-SCREEN PRODUCT PHOTO GRID */}
+        <section className="flex-1 w-full min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4 bg-white/90 px-3.5 sm:px-4 py-2.5 rounded-xl border border-amber-300">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => setIsFilterDrawerOpen(true)}
+                className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-900 text-amber-100 text-xs font-bold shrink-0"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Filter</span>
+                {sidebarFiltersCount > 0 && (
+                  <span className="bg-amber-400 text-rose-950 text-[10px] font-extrabold px-1.5 rounded-full">
+                    {sidebarFiltersCount}
+                  </span>
+                )}
+              </button>
+
+              <div className="text-xs sm:text-sm font-bold text-rose-950 truncate">
+                {selectedCategory === 'ALL'
+                  ? highlightLabelMap[selectedHighlight]
+                  : `${categories.find((c) => c.id === selectedCategory)?.name || 'Selected Category'}${
+                      selectedHighlight !== 'ALL' ? ` • ${highlightLabelMap[selectedHighlight]}` : ''
+                    }`}
+                <span className="ml-1.5 text-xs font-normal text-stone-600">
+                  ({filteredProducts.length})
+                </span>
+              </div>
             </div>
-            {activeFiltersCount > 0 && (
+
+            {anyFilterActive && (
               <button
                 onClick={handleResetAllFilters}
-                className="text-xs font-semibold text-rose-900 underline hover:text-rose-700"
+                className="text-xs font-semibold text-rose-900 underline hover:text-rose-700 shrink-0"
               >
-                Reset All Filters
+                Reset
               </button>
             )}
           </div>
 
           {filteredProducts.length === 0 ? (
-            <div className="bg-white/95 rounded-2xl border border-amber-300 p-12 text-center shadow-sm">
-              <p className="text-stone-700 font-semibold">
+            <div className="bg-white/95 rounded-2xl border border-amber-300 p-8 sm:p-12 text-center shadow-sm">
+              <p className="text-stone-700 font-semibold text-sm">
                 No floral designs match your selected filters right now.
               </p>
               <button
@@ -818,7 +891,7 @@ export default function Storefront() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
               {filteredProducts.map((product, index) => (
                 <div
                   key={product.id}
@@ -869,12 +942,12 @@ export default function Storefront() {
                   </div>
 
                   {/* Product Info */}
-                  <div className="p-4 flex-1 flex flex-col justify-between">
+                  <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-rose-800 mb-1">
-                        <span>{product.categories?.name || 'Floral Design'}</span>
+                        <span className="truncate">{product.categories?.name || 'Floral Design'}</span>
                         {product.color && (
-                          <span className="text-stone-500">• {product.color}</span>
+                          <span className="text-stone-500 truncate">• {product.color}</span>
                         )}
                       </div>
                       <h3 className="font-serif font-bold text-base text-stone-900 leading-snug">
@@ -893,7 +966,7 @@ export default function Storefront() {
                       </span>
                       <button
                         onClick={() => addToCart(product)}
-                        className="zari-shimmer bg-rose-900 hover:bg-rose-950 text-amber-100 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition"
+                        className="zari-shimmer bg-rose-900 hover:bg-rose-950 text-amber-100 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" /> Add to Cart
                       </button>
@@ -1098,7 +1171,6 @@ export default function Storefront() {
             onClick={(e) => e.stopPropagation()}
             className="bg-amber-50 w-full max-w-lg rounded-3xl border-2 border-amber-400 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
           >
-            {/* Modal Header */}
             <div className="p-5 bg-rose-950 text-amber-100 flex items-center justify-between border-b border-amber-400">
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-5 h-5 text-amber-300" />
@@ -1148,7 +1220,6 @@ export default function Storefront() {
                 </div>
               ) : (
                 <>
-                  {/* Compact Order Summary Strip */}
                   <div className="bg-white p-3.5 rounded-2xl border border-amber-300 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold uppercase tracking-wider text-rose-950">
@@ -1183,7 +1254,6 @@ export default function Storefront() {
                     </div>
                   </div>
 
-                  {/* Customer Details Form */}
                   <form
                     onSubmit={placeOrder}
                     className="bg-white p-4 rounded-2xl border border-amber-300 space-y-3"

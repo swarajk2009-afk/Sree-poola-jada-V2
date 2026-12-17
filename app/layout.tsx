@@ -64,13 +64,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </span>
                 </div>
               </a>
-
-              <a
-                href="/admin"
-                className="text-xs text-amber-200 hover:text-white border border-amber-400/40 bg-rose-950/85 px-3.5 py-1.5 rounded-lg font-medium shadow-sm transition shrink-0"
-              >
-                Admin Portal
-              </a>
             </div>
           </div>
 
